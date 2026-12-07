@@ -26,7 +26,8 @@
 The source of truth is `supabase/migrations/`. Notes from Phase 2:
 - `profiles` and `accounts` use `user_id = auth.uid()`. `lanes`, `queue_items`, `loot` and `reminders` have no `user_id`, so their policies call `owns_account(account_id)` / `owns_lane(lane_id)` (security definer helpers).
 - `lanes` has `unique (account_id, kind, slot)` so a re-import updates lanes in place and never orphans queue items.
-- Users may update only the settings columns of `profiles`; `telegram_chat_id` is written by the worker (service role). `anon` has no table access.
+- Users may update only the settings columns of `profiles`. `telegram_chat_id` and `telegram_link_code` are system-only (worker / a security-definer function in Phase 5). `anon` has no table access, including tables added later.
+- A reminder's `lane_id` and `queue_item_id` must belong to the reminder's own account (checked in the RLS policy), because the worker trusts those IDs for its buttons.
 - `apply_import(...)` is a security-invoker plpgsql function that creates or updates the account and upserts its lanes in one transaction (RLS still applies).
 - Helper lanes store the helper's ID in `current_item_id`, its level in `current_from_level`, and its ready-again time in `finish_at` (null = ready).
 
