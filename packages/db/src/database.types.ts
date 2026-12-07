@@ -317,6 +317,20 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      apply_import: {
+        Args: {
+          p_builder_count: number;
+          p_exported_at: string;
+          p_lanes: Json;
+          p_raw: Json;
+          p_tag: string;
+          p_th_level: number;
+        };
+        Returns: {
+          account_id: string;
+          created: boolean;
+        }[];
+      };
       owns_account: { Args: { p_account_id: string }; Returns: boolean };
       owns_lane: { Args: { p_lane_id: string }; Returns: boolean };
     };

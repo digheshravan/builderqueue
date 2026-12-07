@@ -1,0 +1,187 @@
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { importExport } from "../src/importExport";
+import { fixtureText } from "./fixture";
+import { adminClient, anonClient, localSupabase, testUser } from "./supabase";
+
+const env = localSupabase();
+
+describe.skipIf(!env)("database (local Supabase)", () => {
+  let a: Awaited<ReturnType<typeof testUser>>;
+  let b: Awaited<ReturnType<typeof testUser>>;
+  let accountA = "";
+
+  beforeAll(async () => {
+    a = await testUser(env!);
+    b = await testUser(env!);
+  });
+
+  afterAll(async () => {
+    const admin = adminClient(env!);
+    for (const u of [a, b]) if (u) await admin.auth.admin.deleteUser(u.id);
+  });
+
+  test("signup creates a profile with defaults", async () => {
+    const { data } = await a.client.from("profiles").select("*").single();
+    expect(data).toMatchObject({
+      user_id: a.id,
+      timezone: "Asia/Kolkata",
+      sleep_start: "00:30:00",
+      warn_hours: 24,
+      quiet: false,
+    });
+  });
+
+  test("importing the fixture creates the account and 14 lanes", async () => {
+    const r = await importExport(a.client, fixtureText);
+    expect(r.ok ? null : r.error).toBeNull();
+    if (!r.ok) return;
+    expect(r.created).toBe(true);
+    expect(r.summary.busyBuilders).toBe(7);
+    accountA = r.accountId;
+
+    const { data: acc } = await a.client.from("accounts").select("*").eq("id", accountA).single();
+    expect(acc).toMatchObject({
+      tag: "#LR829QJQP",
+      nickname: "#LR829QJQP",
+      th_level: 19,
+      builder_count: 7,
+    });
+    expect(new Date(acc!.last_export_at!).toISOString()).toBe("2026-12-07T08:31:25.000Z");
+
+    const { data: lanes } = await a.client
+      .from("lanes")
+      .select("*")
+      .eq("account_id", accountA)
+      .order("kind")
+      .order("slot");
+    expect(lanes).toHaveLength(14);
+    const b1 = lanes!.find((l) => l.kind === "builder" && l.slot === 1)!;
+    expect(b1).toMatchObject({
+      current_item_id: 1000071,
+      current_from_level: 12,
+      flags: { helper_recurrent: true },
+    });
+    expect(new Date(b1.finish_at!).toISOString()).toBe("2026-12-12T02:47:34.000Z");
+  });
+
+  test("re-import updates in place and keeps queued items", async () => {
+    const { data: lane } = await a.client
+      .from("lanes")
+      .select("id")
+      .eq("account_id", accountA)
+      .eq("kind", "builder")
+      .eq("slot", 3)
+      .single();
+    const { error: qErr } = await a.client.from("queue_items").insert({
+      lane_id: lane!.id,
+      position: 1,
+      item_id: 1000108,
+      target_level: 2,
+      resource: "gold",
+      cost: 1,
+      duration_sec: 60,
+    });
+    expect(qErr).toBeNull();
+
+    const r = await importExport(a.client, fixtureText);
+    expect(r.ok && r.created).toBe(false);
+    expect(r.ok && r.accountId).toBe(accountA);
+
+    const { count } = await a.client
+      .from("lanes")
+      .select("*", { count: "exact", head: true })
+      .eq("account_id", accountA);
+    expect(count).toBe(14);
+    const { data: items } = await a.client
+      .from("queue_items")
+      .select("lane_id")
+      .eq("lane_id", lane!.id);
+    expect(items).toHaveLength(1);
+  });
+
+  test("invalid input is rejected before touching the database", async () => {
+    const r = await importExport(a.client, "{nope");
+    expect(r).toMatchObject({ ok: false, error: { code: "invalid_json" } });
+  });
+
+  test("user B cannot read user A's data", async () => {
+    for (const table of ["accounts", "lanes", "queue_items", "loot", "reminders"] as const) {
+      const { data, error } = await b.client.from(table).select("*");
+      expect(error).toBeNull();
+      expect(data, table).toEqual([]);
+    }
+    const { data: profiles } = await b.client.from("profiles").select("user_id");
+    expect(profiles).toEqual([{ user_id: b.id }]);
+  });
+
+  test("user B cannot write into user A's account", async () => {
+    const { data: upd } = await b.client
+      .from("accounts")
+      .update({ nickname: "pwned" })
+      .eq("id", accountA)
+      .select();
+    expect(upd).toEqual([]);
+
+    const { error: laneErr } = await b.client
+      .from("lanes")
+      .insert({ account_id: accountA, kind: "builder", slot: 99 });
+    expect(laneErr?.code).toBe("42501");
+
+    const { data: laneA } = await a.client
+      .from("lanes")
+      .select("id")
+      .eq("account_id", accountA)
+      .limit(1)
+      .single();
+    const { error: qErr } = await b.client.from("queue_items").insert({
+      lane_id: laneA!.id,
+      position: 1,
+      item_id: 1,
+      target_level: 1,
+      resource: "gold",
+      cost: 0,
+      duration_sec: 0,
+    });
+    expect(qErr?.code).toBe("42501");
+
+    const { error: lootErr } = await b.client.from("loot").insert({ account_id: accountA });
+    expect(lootErr?.code).toBe("42501");
+
+    const { data: del } = await b.client.from("accounts").delete().eq("id", accountA).select();
+    expect(del).toEqual([]);
+    const { data: still } = await a.client
+      .from("accounts")
+      .select("nickname")
+      .eq("id", accountA)
+      .single();
+    expect(still?.nickname).toBe("#LR829QJQP");
+  });
+
+  test("the same tag imported by B is B's own account", async () => {
+    const r = await importExport(b.client, fixtureText);
+    expect(r.ok && r.created).toBe(true);
+    expect(r.ok && r.accountId).not.toBe(accountA);
+  });
+
+  test("users can edit settings but not telegram_chat_id", async () => {
+    const { error } = await a.client
+      .from("profiles")
+      .update({ timezone: "Europe/London" })
+      .eq("user_id", a.id);
+    expect(error).toBeNull();
+    const { error: chatErr } = await a.client
+      .from("profiles")
+      .update({ telegram_chat_id: 123 })
+      .eq("user_id", a.id);
+    expect(chatErr?.code).toBe("42501");
+  });
+
+  test("anonymous clients see nothing and cannot import", async () => {
+    const anon = anonClient(env!);
+    const { data, error } = await anon.from("accounts").select("*");
+    expect(data ?? []).toEqual([]);
+    expect(error === null || error.code === "42501").toBe(true);
+    const r = await importExport(anon, fixtureText);
+    expect(r.ok).toBe(false);
+  });
+});
