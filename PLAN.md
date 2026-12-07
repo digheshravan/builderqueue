@@ -43,3 +43,17 @@ Baseline: local Supabase started, migrations current, 156 tests passed across 15
 - [x] Verify migrations, zero-skip tests, typecheck and lint. Update ARCHITECTURE, NOTIFICATIONS, OPEN_QUESTIONS and HANDOFF with actual results, limits of the forecast and the Phase 7 prompt.
 
 Final Phase 6 verification passed 174 tests across 18 files with zero skips, typecheck and lint. Local Supabase applied the one-off warning backfill.
+
+## Phase 7 — Dashboard and notification polish
+
+Baseline verified before planning. Local Supabase migrations are current. All 175 tests passed with zero skips. Typecheck and lint passed. The live Telegram smoke test delivered one warning with a forecast of zero gold and a 130,000 gold shortfall.
+
+- [x] Add a dashboard helpers strip with ready times and countdowns from imported cooldowns. Show unavailable cooldowns without guessing. Touch the dashboard and its existing time display helpers.
+- [x] Move account switching into the signed-in header and add an All accounts view. Merge upcoming lane availability by finish time, showing account nicknames and links to the relevant queues. Keep the account-specific dashboard as the destination for edits. Touch authenticated navigation, dashboard routes and ownership-filtered DB reads.
+- [x] Improve empty, loading and recoverable error states for dashboard, queues and imports. Give the user a next action for each case and check the layout at phone widths.
+- [x] Add authorized Telegram disconnect in Settings and confirm that unlinking stops delivery. Keep web push and ntfy as optional follow-ups. This proposal keeps the polish release focused on the Telegram path tested live.
+- [x] Verify helper states, chronological account merging, cross-account isolation, empty and failed loads, and Telegram disconnect with targeted tests. Run the zero-skip suite, typecheck and lint. Update HANDOFF.md with actual results.
+
+Review risks include accidentally exposing other users' accounts in merged reads and sending a notification after Telegram disconnect. Use authenticated ownership-scoped queries and test disconnect alongside the delivery context check.
+
+Phase 7 verification passed 177 tests with zero skipped, typecheck and lint. A narrow-screen browser smoke check covered the helper strip, combined account list, queue navigation and missing-lane recovery.

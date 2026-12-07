@@ -20,7 +20,11 @@ export function ImportForm({ timezone }: { timezone: string }) {
       setFileError("That file is larger than 1 MB.");
       return;
     }
-    setText(await file.text());
+    try {
+      setText(await file.text());
+    } catch {
+      setFileError("Couldn't read the file. Choose it again or paste the export.");
+    }
   }
 
   return (
@@ -57,7 +61,11 @@ export function ImportForm({ timezone }: { timezone: string }) {
             {pending ? "Importing…" : "Import"}
           </button>
         </div>
-        {fileError && <p className="text-sm text-red-600">{fileError}</p>}
+        {fileError && (
+          <p role="alert" className="text-sm text-red-600">
+            {fileError}
+          </p>
+        )}
       </form>
 
       {state.status === "error" && (
@@ -113,9 +121,12 @@ function ImportResult({
           {s.builderBase.busy} of {s.builderBase.total} busy
         </dd>
       </dl>
-      {state.diff && <p className="mt-3 text-sm" role="status">
-        {state.diff.completed.length} completed · {state.diff.started.length} started · {state.diff.boosted.length} boosted · {state.diff.newUnplanned.length} unplanned
-      </p>}
+      {state.diff && (
+        <p className="mt-3 text-sm" role="status">
+          {state.diff.completed.length} completed · {state.diff.started.length} started ·{" "}
+          {state.diff.boosted.length} boosted · {state.diff.newUnplanned.length} unplanned
+        </p>
+      )}
       {state.warnings.length > 0 && (
         <div className="mt-3 text-sm">
           <p className="font-medium text-amber-700 dark:text-amber-400">Warnings</p>

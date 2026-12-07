@@ -4,7 +4,7 @@ import { requestNow } from "@/lib/now";
 import { getProfile } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { connectTelegram } from "./actions";
-import { BuilderCountForm, SettingsForm } from "./forms";
+import { BuilderCountForm, DisconnectTelegramForm, SettingsForm } from "./forms";
 
 export default function SettingsPage() {
   return (
@@ -35,7 +35,10 @@ async function Settings() {
     <>
       <section>
         {profile.telegram_chat_id ? (
-          <p>Telegram connected</p>
+          <div>
+            <p>Telegram connected</p>
+            <DisconnectTelegramForm />
+          </div>
         ) : process.env.TELEGRAM_BOT_USERNAME ? (
           <form action={connectTelegram}>
             <button className="underline">Connect Telegram</button>

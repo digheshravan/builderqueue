@@ -41,7 +41,8 @@ async function Picker({ searchParams }: Pick<PageProps<"/dashboard/queue">, "sea
     .from("lanes")
     .select("account_id")
     .eq("id", laneId.data)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
   if (!row) notFound();
 
   const [plan, sleep, now] = await Promise.all([
@@ -77,8 +78,23 @@ async function Picker({ searchParams }: Pick<PageProps<"/dashboard/queue">, "sea
           {startAt <= now ? "now" : formatLocal(startAt, sleep.timeZone)}
         </p>
       </div>
-      {!plan.parsed && <p className="text-sm text-red-600">Re-import this account first.</p>}
-      {full && <p className="text-sm">This lane already has {MAX_QUEUE_PER_LANE} queued.</p>}
+      {!plan.parsed && (
+        <p className="text-sm">
+          <Link href="/import" className="underline">
+            Import a fresh export
+          </Link>{" "}
+          to see available upgrades.
+        </p>
+      )}
+      {full && (
+        <p className="text-sm">
+          This lane already has {MAX_QUEUE_PER_LANE} queued.{" "}
+          <Link href={back} className="underline">
+            Manage its queue
+          </Link>
+          .
+        </p>
+      )}
       {plan.parsed && !full && options.length === 0 && (
         <p className="text-sm">
           Nothing left to queue here at your current Town Hall and building levels.

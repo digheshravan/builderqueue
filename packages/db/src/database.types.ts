@@ -454,6 +454,7 @@ export type Database = {
         };
       };
       consume_telegram_link: { Args: { p_chat: number; p_token: string }; Returns: boolean };
+      disconnect_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       issue_telegram_link: { Args: Record<PropertyKey, never>; Returns: string };
       lane_in_account: { Args: { p_account_id: string; p_lane_id: string }; Returns: boolean };
       owns_account: { Args: { p_account_id: string }; Returns: boolean };

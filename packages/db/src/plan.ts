@@ -36,7 +36,7 @@ export async function loadAccountPlan(
   client: SupabaseClient<Database>,
   accountId: string,
 ): Promise<AccountPlan | null> {
-  const [{ data: account }, { data: lanes, error }] = await Promise.all([
+  const [{ data: account, error: accountError }, { data: lanes, error }] = await Promise.all([
     client
       .from("accounts")
       .select("id, tag, nickname, builder_count, raw_export")
@@ -48,7 +48,7 @@ export async function loadAccountPlan(
       .eq("account_id", accountId)
       .neq("kind", "helper"),
   ]);
-  if (error) throw new Error(error.message);
+  if (accountError || error) throw accountError ?? error;
   if (!account) return null;
   const parsed = parseExport(account.raw_export);
 

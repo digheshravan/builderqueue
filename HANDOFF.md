@@ -1,6 +1,6 @@
 # Handoff: BuilderQueue
 
-State as of 2026-12-07. Phases 0–6 of `docs/ROADMAP.md` are implemented. Phase 6 is ready for review in the working tree. Next is **Phase 7: Polish**. There is no git remote.
+State as of 2026-12-08. Phases 0–7 of `docs/ROADMAP.md` are implemented. Phase 7 is ready for review in the working tree. The public GitHub repository contains the Phase 0–6 snapshot.
 
 ## Read first
 
@@ -22,7 +22,7 @@ State as of 2026-12-07. Phases 0–6 of `docs/ROADMAP.md` are implemented. Phase
 | `apps/web` | Magic-link login, import, accounts, dashboard, queue picker with drag and drop, Telegram linking, settings with optional per-kind warnings, data-version footer |
 | `apps/worker` | grammY private-chat linking, commands, buttons, leased delivery, dirty-lane repair and durable message edits |
 
-Not built: helpers strip, all-accounts view, busy-window UI, delete-my-data.
+Not built: fallback notifications, busy-window UI, delete-my-data.
 
 Not verified: real Telegram delivery, a running Ubuntu service, and drag and drop on a real touchscreen. Nothing is deployed; hosted Supabase setup is OPEN_QUESTIONS #21.
 
@@ -35,7 +35,7 @@ pnpm install
 pnpm db:start      # local Supabase
 pnpm db:migrate    # apply new migrations
 pnpm dev           # http://localhost:3000
-pnpm test          # 174 tests across core, db, web and worker
+pnpm test          # 177 tests across core, db, web and worker
 pnpm typecheck
 pnpm lint
 ```
@@ -96,8 +96,10 @@ The dashboard and Telegram warnings use account-wide forecasts for gold, elixir 
 
 Local Supabase verification passed 174 tests across 18 files with zero skipped in 3.43 seconds. Typecheck and lint passed. Telegram verification used the fake transport.
 
-## Start prompt for Phase 7
+## Phase 7 handoff
 
-```text
-Take over BuilderQueue for Phase 7 polish. Read HANDOFF.md, CLAUDE.md, the roadmap, and the PRD sections for helpers, all-accounts view, notifications, and settings. Verify local Supabase, 174 tests with zero skipped, typecheck, and lint. Plan first and wait for approval. Propose the helpers strip, all-accounts view, optional fallback notification channel, and empty and error states. Verify each implemented flow and update the handoff.
-```
+The dashboard includes a helpers strip and an All accounts view. The header dashboard menu links to the combined lane list and each owned account. The combined list orders lanes by availability and links to their queues. Dashboard and import errors offer a retry. Missing queue lanes link to All accounts.
+
+Migration `20261208000000_disconnect_telegram.sql` lets signed-in users clear their own Telegram link in Settings. The worker checks the chat link again before sending a claimed reminder. Browser-based notification fallback remains a follow-up.
+
+Local Supabase verification passed 177 tests across 19 files with zero skips. Typecheck and lint passed. Browser smoke verification used two disposable accounts and covered helper countdowns, missing cooldowns, the header menu, the combined lane list, queue links and the missing-lane recovery page at phone width. Earlier live Telegram verification accepted one warning with a zero projected balance and a 130,000 gold shortfall.

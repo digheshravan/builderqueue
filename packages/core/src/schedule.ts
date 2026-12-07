@@ -53,11 +53,9 @@ export function scheduleLane<T extends PlannedItem>(
  * Which lanes to show. Lanes are never deleted, so a lowered builder count hides spare idle
  * builder lanes; busy or queued lanes always show.
  */
-export function visibleLanes<T extends PlanLane>(
-  lanes: readonly T[],
-  builderCount: number,
-  now: number,
-): T[] {
+export function visibleLanes<
+  T extends Pick<PlanLane, "kind" | "slot" | "finishAt"> & { queue: readonly unknown[] },
+>(lanes: readonly T[], builderCount: number, now: number): T[] {
   const builders = lanes.filter((l) => l.kind === "builder").sort((a, b) => a.slot - b.slot);
   const inUse = new Set(
     builders.filter((l) => l.queue.length > 0 || (l.finishAt !== null && l.finishAt > now)),

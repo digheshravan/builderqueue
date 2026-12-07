@@ -63,3 +63,12 @@ export async function connectTelegram() {
   if (error || !data) redirect("/settings");
   redirect(`https://t.me/${username}?start=${data}`);
 }
+
+export async function disconnectTelegram(): Promise<SaveState> {
+  await requireUser();
+  const client = await createClient();
+  const { error } = await client.rpc("disconnect_telegram");
+  if (error) return invalid("Couldn't disconnect Telegram. Try again.");
+  revalidatePath("/settings");
+  return { status: "ok", message: "Telegram disconnected." };
+}

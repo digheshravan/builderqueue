@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { saveBuilderCount, saveSettings, type SaveState } from "./actions";
+import { disconnectTelegram, saveBuilderCount, saveSettings, type SaveState } from "./actions";
 
 const initial: SaveState = { status: "idle" };
 const input =
@@ -145,6 +145,18 @@ export function BuilderCountForm({
       </label>
       <button type="submit" disabled={pending} className={button}>
         Save
+      </button>
+      <Status state={state} />
+    </form>
+  );
+}
+
+export function DisconnectTelegramForm() {
+  const [state, action, pending] = useActionState(disconnectTelegram, initial);
+  return (
+    <form action={action} className="space-y-2">
+      <button type="submit" disabled={pending} className="text-sm underline disabled:opacity-60">
+        {pending ? "Disconnecting…" : "Disconnect Telegram"}
       </button>
       <Status state={state} />
     </form>

@@ -182,6 +182,38 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
       (await consume((await stranger.client.rpc("issue_telegram_link").throwOnError()).data)).data,
     ).toBe(false);
   });
+  test("disconnect affects only the caller and blocks a previously claimed delivery", async () => {
+    await link();
+    await otherChat();
+    const row = await claim();
+    if (!row) throw Error("expected a claim before disconnect");
+    await owner.client.rpc("disconnect_telegram").throwOnError();
+    const { data: retained } = await stranger.client
+      .from("profiles")
+      .select("telegram_chat_id")
+      .single()
+      .throwOnError();
+    expect(retained.telegram_chat_id).toBe(chat + 1);
+    const { data: context } = await admin
+      .rpc("telegram_delivery_context", {
+        p_id: row.id,
+        p_token: row.claim_token!,
+      })
+      .throwOnError();
+    expect(context).toEqual([]);
+    const sent = calls.filter((call) => call.method === "sendMessage").length;
+    await deliver(admin, bot.api, site, row);
+    expect(calls.filter((call) => call.method === "sendMessage")).toHaveLength(sent);
+    expect(await claim()).toBeNull();
+    await link();
+    expect(await claim()).toMatchObject({ id: row.id, status: "pending" });
+  });
+
+  async function otherChat() {
+    const { data: code } = await stranger.client.rpc("issue_telegram_link").throwOnError();
+    await command("/start " + code, chat + 1);
+  }
+
   test("commands scope accounts, show timers and pause delivery", async () => {
     await link();
     await command("/accounts");
