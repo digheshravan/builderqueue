@@ -16,6 +16,7 @@ export interface UpgradeOption {
 export interface StaticData {
   version: string;
   source: StaticDataFile["source"];
+  fetchedAt: string;
   lookup(id: number): StaticItem | undefined;
   /** Never invents a name: unknown IDs come back as `Unknown (ID n)` with known=false. */
   nameOf(id: number): NameResult;
@@ -28,6 +29,22 @@ export function unknownName(id: number): string {
   return `Unknown (ID ${id})`;
 }
 
+/** Home Village buildings whose level gates research, pets and heroes. */
+export const GATE_BUILDING_IDS: Record<NonNullable<StaticLevel["requires"]>["building"], number> = {
+  laboratory: 1000007,
+  pet_house: 1000068,
+  blacksmith: 1000070,
+  hero_hall: 1000071,
+};
+
+/** Current level of a gate building (its from-level while upgrading); 0 if not in the export. */
+function gateLevel(parsed: ParsedExport, id: number): number {
+  return parsed.instances.reduce(
+    (max, i) => (i.itemId === id ? Math.max(max, i.level ?? 0) : max),
+    0,
+  );
+}
+
 export function createStaticData(file: StaticDataFile): StaticData {
   const items = file.items;
   const lookup = (id: number) => items[String(id)];
@@ -36,6 +53,7 @@ export function createStaticData(file: StaticDataFile): StaticData {
   return {
     version: file.version,
     source: file.source,
+    fetchedAt: file.fetchedAt,
     lookup,
     nameOf(id) {
       const item = lookup(id);
@@ -56,6 +74,11 @@ export function createStaticData(file: StaticDataFile): StaticData {
         if (!next || next.durationSec <= 0) continue;
         const hall = instance.village === "builder" ? bh : th;
         if (next.thRequired !== null && next.thRequired > hall) continue;
+        if (
+          next.requires &&
+          gateLevel(parsed, GATE_BUILDING_IDS[next.requires.building]) < next.requires.level
+        )
+          continue;
         out.push({ instance, item, next });
       }
       return out.sort((a, b) => a.next.durationSec - b.next.durationSec);

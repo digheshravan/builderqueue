@@ -40,3 +40,16 @@ export function formatDuration(totalSec: number): string {
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
 }
+
+/** `21.5M`, `210k`, `950`. One decimal at most. */
+export function formatCompact(n: number): string {
+  const units = [
+    { size: 1e9, suffix: "B" },
+    { size: 1e6, suffix: "M" },
+    { size: 1e3, suffix: "k" },
+  ];
+  // 999_950 would round to "1000k", so promote at 99.995% of the unit.
+  const unit = units.find((u) => Math.abs(n) >= u.size * 0.99995);
+  if (!unit) return String(Math.round(n));
+  return `${Number((n / unit.size).toFixed(1))}${unit.suffix}`;
+}

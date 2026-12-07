@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDuration, formatLocal } from "../src/format";
+import { formatCompact, formatDuration, formatLocal } from "../src/format";
 
 describe("formatLocal", () => {
   test("floors to the minute (23:39:58 shows as 23:39, never 23:40)", () => {
@@ -32,4 +32,15 @@ describe("formatDuration", () => {
   ])("%i s -> %s", (s, out) => {
     expect(formatDuration(s)).toBe(out);
   });
+});
+
+test.each([
+  [950, "950"],
+  [210_000, "210k"],
+  [21_500_000, "21.5M"],
+  [14_000_000, "14M"],
+  [999_999, "1M"],
+  [0, "0"],
+])("formatCompact(%i) = %s", (n, text) => {
+  expect(formatCompact(n)).toBe(text);
 });

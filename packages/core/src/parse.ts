@@ -59,6 +59,11 @@ const exportSchema = z.looseObject({
   ...sectionShape,
 });
 
+/** The lane kind that runs upgrades from an export section; null when none does. */
+export function laneKindForSection(section: string): RunningJob["laneKind"] {
+  return SECTIONS[section]?.lane ?? null;
+}
+
 function byteLength(s: string): number {
   return new TextEncoder().encode(s).length;
 }
