@@ -29,6 +29,8 @@ The source of truth is `supabase/migrations/`. Notes from Phase 2:
 - Users may update only the settings columns of `profiles`. `telegram_chat_id` and `telegram_link_code` are system-only (worker / a security-definer function in Phase 5). `anon` has no table access, including tables added later.
 - A reminder's `lane_id` and `queue_item_id` must belong to the reminder's own account (checked in the RLS policy), because the worker trusts those IDs for its buttons.
 - `apply_import(...)` is a security-invoker plpgsql function that creates or updates the account and upserts its lanes in one transaction (RLS still applies).
+- `accounts.builder_count_manual` (Phase 3) marks a user-chosen count, so a re-import doesn't raise it again. Lanes are never deleted: `visibleLanes()` hides spare idle builder lanes.
+- Phase 3 RPCs, all security invoker: `add_queue_item` (max 3 per lane, no more entries than copies; locks the account), `reorder_queue`, `set_builder_count` (creates missing idle lanes). The add action takes only lane, item and level from the browser and re-derives cost, duration and copies from the stored export.
 - Helper lanes store the helper's ID in `current_item_id`, its level in `current_from_level`, and its ready-again time in `finish_at` (null = ready).
 
 ```sql
@@ -47,6 +49,7 @@ accounts (
   id uuid pk, user_id uuid, tag text, nickname text,
   th_level int, builder_count int, bb_builder_count int default 2,
   last_export_at timestamptz, raw_export jsonb,
+  builder_count_manual boolean default false,
   unique(user_id, tag)
 )
 
@@ -92,8 +95,10 @@ create index on reminders (status, send_at);
 | `parse.ts` | `parseExport(json) → ParsedExport` (zod schema, normalised items with `finishAt`) |
 | `staticData.ts` | `lookup(id)`, `nextLevel(id, lvl)`, `upgradeable(parsed, thLevel)` |
 | `lanes.ts` | `buildLanes(parsed, builderCount) → Lane[]` |
-| `reconcile.ts` | `reconcile(oldLanes, queue, parsed) → { lanes, queue, diff }` |
-| `sleep.ts` | `isInWindow(t, settings)`, `shiftFree(t)`, `shiftWarn(t)`, `nextWake(t)` |
+| `reconcile.ts` | `keepSlots(previous, incoming)` (Phase 3: a running job keeps its lane on re-import); `reconcile(oldLanes, queue, parsed) → { lanes, queue, diff }` (Phase 6) |
+| `queue.ts` | `queueOptions(parsed, data, laneKind, queued)`, `staleQueueIds`, `awakeAlternatives` |
+| `schedule.ts` | `scheduleLane(lane, now)`, `dashboardStats(lanes, now)`, `visibleLanes` |
+| `sleep.ts` | `isInWindow(t, window)` (Phase 3); `shiftFree(t)`, `shiftWarn(t)`, `nextWake(t)` (Phase 4) |
 | `forecast.ts` | `forecast(loot, lanes, queue, now) → per-item {projected, status, shortfall, neededRate}` |
 | `reminders.ts` | `planReminders(account, lanes, queue, loot, settings, now) → ReminderDraft[]` |
 | `format.ts` | Telegram message text, durations ("4d 18h"), compact numbers ("21.5M") |
