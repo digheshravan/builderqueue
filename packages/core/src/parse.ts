@@ -11,6 +11,7 @@ import type {
 export const MAX_EXPORT_BYTES = 1_000_000;
 
 const TOWN_HALL_ID = 1000001;
+const BUILDER_HALL_ID = 1000034;
 /** Builder's Hut and B.O.B's Hut each house one home builder. */
 const BUILDER_HUT_IDS = new Set([1000015, 1000064]);
 const WALL_IDS = new Set([1000010, 1000033]); // home walls, Builder Base walls
@@ -118,6 +119,7 @@ function normalize(
   const instances: ItemInstance[] = [];
   const indexCounter = new Map<string, number>();
   let thLevel: number | null = null;
+  let bhLevel: number | null = null;
   let hutCount = 0;
 
   const nextIndex = (section: string, id: number) => {
@@ -133,6 +135,9 @@ function normalize(
       const level = e.lvl ?? null;
       if (section === "buildings" && e.data === TOWN_HALL_ID && level !== null) {
         thLevel = Math.max(thLevel ?? 0, level);
+      }
+      if (section === "buildings2" && e.data === BUILDER_HALL_ID && level !== null) {
+        bhLevel = Math.max(bhLevel ?? 0, level);
       }
       if (section === "buildings" && BUILDER_HUT_IDS.has(e.data)) {
         hutCount += e.timer !== undefined ? 1 : (e.cnt ?? 1);
@@ -197,5 +202,15 @@ function normalize(
     readyAt: exportedAt + (h.helper_cooldown ?? 0),
   }));
 
-  return { tag: data.tag, exportedAt, thLevel, hutCount, jobs, instances, helpers, warnings };
+  return {
+    tag: data.tag,
+    exportedAt,
+    thLevel,
+    bhLevel,
+    hutCount,
+    jobs,
+    instances,
+    helpers,
+    warnings,
+  };
 }

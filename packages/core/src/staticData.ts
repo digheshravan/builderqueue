@@ -45,6 +45,8 @@ export function createStaticData(file: StaticDataFile): StaticData {
     nextLevel: (id, current) => level(id, current + 1),
     upgradeable(parsed) {
       const th = parsed.thLevel ?? 0;
+      // Builder Base levels' required_townhall is the Builder Hall level.
+      const bh = parsed.bhLevel ?? 0;
       const out: UpgradeOption[] = [];
       for (const instance of parsed.instances) {
         if (instance.running || instance.level === null) continue;
@@ -52,7 +54,8 @@ export function createStaticData(file: StaticDataFile): StaticData {
         if (!item || item.levels.length === 0) continue;
         const next = item.levels.find((l) => l.level === instance.level! + 1);
         if (!next || next.durationSec <= 0) continue;
-        if (next.thRequired !== null && next.thRequired > th) continue;
+        const hall = instance.village === "builder" ? bh : th;
+        if (next.thRequired !== null && next.thRequired > hall) continue;
         out.push({ instance, item, next });
       }
       return out.sort((a, b) => a.next.durationSec - b.next.durationSec);

@@ -46,6 +46,8 @@ export interface ParsedExport {
   tag: string;
   exportedAt: number;
   thLevel: number | null;
+  /** Builder Hall level (1000034 in buildings2); gates Builder Base upgrades. */
+  bhLevel: number | null;
   hutCount: number;
   jobs: RunningJob[];
   instances: ItemInstance[];

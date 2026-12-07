@@ -103,10 +103,25 @@ describe("lookups", () => {
     const opts = staticData.upgradeable(parsedFixture());
     expect(opts.length).toBeGreaterThan(0);
     expect(opts.every((o) => !o.instance.running)).toBe(true);
-    expect(opts.every((o) => o.next.thRequired === null || o.next.thRequired <= 19)).toBe(true);
+    const home = opts.filter((o) => o.instance.village === "home");
+    expect(home.every((o) => o.next.thRequired === null || o.next.thRequired <= 19)).toBe(true);
+    expect(opts.some((o) => [1000010, 1000033].includes(o.instance.itemId))).toBe(false); // walls
     for (let i = 1; i < opts.length; i++) {
       expect(opts[i]!.next.durationSec).toBeGreaterThanOrEqual(opts[i - 1]!.next.durationSec);
     }
+  });
+});
+
+describe("upgradeable gates Builder Base items by Builder Hall level", () => {
+  test("a BH5 account sees no Builder Base option that needs BH6+", () => {
+    const p = { ...parsedFixture(), bhLevel: 5 };
+    const bb = staticData.upgradeable(p).filter((o) => o.instance.village === "builder");
+    const all = staticData
+      .upgradeable(parsedFixture())
+      .filter((o) => o.instance.village === "builder");
+    expect(all.some((o) => (o.next.thRequired ?? 0) > 5)).toBe(true); // the gate has something to remove
+    expect(bb.every((o) => o.next.thRequired === null || o.next.thRequired <= 5)).toBe(true);
+    expect(bb.length).toBeLessThan(all.length);
   });
 });
 
