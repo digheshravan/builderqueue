@@ -1,0 +1,64 @@
+import rawData from "../data/static.json";
+import type { StaticDataFile, StaticItem, StaticLevel } from "./static/types";
+import type { ItemInstance, ParsedExport } from "./types";
+
+export interface NameResult {
+  name: string;
+  known: boolean;
+}
+
+export interface UpgradeOption {
+  instance: ItemInstance;
+  item: StaticItem;
+  next: StaticLevel;
+}
+
+export interface StaticData {
+  version: string;
+  source: StaticDataFile["source"];
+  lookup(id: number): StaticItem | undefined;
+  /** Never invents a name: unknown IDs come back as `Unknown (ID n)` with known=false. */
+  nameOf(id: number): NameResult;
+  level(id: number, level: number): StaticLevel | undefined;
+  nextLevel(id: number, currentLevel: number): StaticLevel | undefined;
+  upgradeable(parsed: ParsedExport): UpgradeOption[];
+}
+
+export function unknownName(id: number): string {
+  return `Unknown (ID ${id})`;
+}
+
+export function createStaticData(file: StaticDataFile): StaticData {
+  const items = file.items;
+  const lookup = (id: number) => items[String(id)];
+  const level = (id: number, lvl: number) => lookup(id)?.levels.find((l) => l.level === lvl);
+
+  return {
+    version: file.version,
+    source: file.source,
+    lookup,
+    nameOf(id) {
+      const item = lookup(id);
+      return item ? { name: item.name, known: true } : { name: unknownName(id), known: false };
+    },
+    level,
+    nextLevel: (id, current) => level(id, current + 1),
+    upgradeable(parsed) {
+      const th = parsed.thLevel ?? 0;
+      const out: UpgradeOption[] = [];
+      for (const instance of parsed.instances) {
+        if (instance.running || instance.level === null) continue;
+        const item = lookup(instance.itemId);
+        if (!item || item.levels.length === 0) continue;
+        const next = item.levels.find((l) => l.level === instance.level! + 1);
+        if (!next || next.durationSec <= 0) continue;
+        if (next.thRequired !== null && next.thRequired > th) continue;
+        out.push({ instance, item, next });
+      }
+      return out.sort((a, b) => a.next.durationSec - b.next.durationSec);
+    },
+  };
+}
+
+/** The synced data set shipped with core. */
+export const staticData: StaticData = createStaticData(rawData as StaticDataFile);
