@@ -11,8 +11,8 @@
     "worker": "pnpm --filter worker start",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "pnpm -r --parallel typecheck",
-    "lint": "pnpm -r --parallel lint",
+    "typecheck": "pnpm -r --parallel typecheck && tsc -p scripts",
+    "lint": "pnpm -r --parallel lint && eslint scripts",
     "format": "prettier --write .",
     "db:migrate": "pnpm --filter @builderqueue/db migrate",
     "data:sync": "tsx scripts/sync-static.ts"
