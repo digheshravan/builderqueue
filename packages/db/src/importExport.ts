@@ -1,7 +1,13 @@
 import { parseExport, staticData, type ParseResult } from "@builderqueue/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
-import { summarizeImport, toImportRows, type ImportSummary } from "./importRows";
+import {
+  keepLaneSlots,
+  summarizeImport,
+  toImportRows,
+  type ImportSummary,
+  type StoredLane,
+} from "./importRows";
 
 export type ImportResult =
   | { ok: true; accountId: string; created: boolean; summary: ImportSummary; warnings: string[] }
@@ -20,14 +26,25 @@ export async function importExport(
 
   const { data: existing, error: selErr } = await client
     .from("accounts")
-    .select("builder_count")
+    .select("id, builder_count, builder_count_manual")
     .eq("tag", parsed.value.tag)
     .maybeSingle();
   if (selErr) return { ok: false, error: { code: "db_error", message: selErr.message } };
 
   const rows = toImportRows(parsed.value, staticData, {
     builderCount: existing?.builder_count ?? undefined,
+    manualCount: existing?.builder_count_manual ?? false,
   });
+
+  let lanes = rows.lanes;
+  if (existing) {
+    const { data: previous, error: laneErr } = await client
+      .from("lanes")
+      .select("kind, slot, current_item_id, current_from_level, finish_at")
+      .eq("account_id", existing.id);
+    if (laneErr) return { ok: false, error: { code: "db_error", message: laneErr.message } };
+    lanes = keepLaneSlots(previous as StoredLane[], rows.lanes);
+  }
 
   const { data, error } = await client.rpc("apply_import", {
     p_tag: rows.tag,
@@ -35,8 +52,7 @@ export async function importExport(
     p_builder_count: rows.builderCount,
     p_exported_at: rows.exportedAt,
     p_raw: JSON.parse(input),
-    p_lanes:
-      rows.lanes as unknown as Database["public"]["Functions"]["apply_import"]["Args"]["p_lanes"],
+    p_lanes: lanes as unknown as Database["public"]["Functions"]["apply_import"]["Args"]["p_lanes"],
   });
   if (error) return { ok: false, error: { code: "db_error", message: error.message } };
   const row = data?.[0];

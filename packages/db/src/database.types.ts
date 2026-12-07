@@ -27,6 +27,7 @@ export type Database = {
         Row: {
           bb_builder_count: number;
           builder_count: number;
+          builder_count_manual: boolean;
           created_at: string;
           id: string;
           last_export_at: string | null;
@@ -40,6 +41,7 @@ export type Database = {
         Insert: {
           bb_builder_count?: number;
           builder_count: number;
+          builder_count_manual?: boolean;
           created_at?: string;
           id?: string;
           last_export_at?: string | null;
@@ -52,6 +54,7 @@ export type Database = {
         Update: {
           bb_builder_count?: number;
           builder_count?: number;
+          builder_count_manual?: boolean;
           created_at?: string;
           id?: string;
           last_export_at?: string | null;
@@ -317,6 +320,18 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_queue_item: {
+        Args: {
+          p_cost: number;
+          p_duration_sec: number;
+          p_item_id: number;
+          p_lane_id: string;
+          p_max_copies: number;
+          p_resource: string;
+          p_target_level: number;
+        };
+        Returns: string;
+      };
       apply_import: {
         Args: {
           p_builder_count: number;
@@ -338,6 +353,8 @@ export type Database = {
         Args: { p_account_id: string; p_queue_item_id: string };
         Returns: boolean;
       };
+      reorder_queue: { Args: { p_ids: string[]; p_lane_id: string }; Returns: undefined };
+      set_builder_count: { Args: { p_account_id: string; p_count: number }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

@@ -1,4 +1,11 @@
-import { buildLanes, type Lane, type ParsedExport, type StaticData } from "@builderqueue/core";
+import {
+  buildLanes,
+  keepSlots,
+  type Lane,
+  type ParsedExport,
+  type SlotLane,
+  type StaticData,
+} from "@builderqueue/core";
 
 /** A lanes row as sent to `apply_import` (times as ISO-8601 UTC). */
 export interface LaneRow {
@@ -50,14 +57,17 @@ export function defaultBuilderCount(parsed: ParsedExport): number {
 
 /**
  * Pure mapping from a parsed export to the rows `apply_import` writes.
- * `builderCount` is the account's saved setting when re-importing.
+ * `builderCount` is the account's saved count when re-importing; `manualCount` means the user
+ * chose it, so spare huts don't raise it again.
  */
 export function toImportRows(
   parsed: ParsedExport,
   data: StaticData,
-  opts: { builderCount?: number } = {},
+  opts: { builderCount?: number; manualCount?: boolean } = {},
 ): ImportRows {
-  const builderCount = Math.max(opts.builderCount ?? 0, defaultBuilderCount(parsed));
+  const running = parsed.jobs.filter((j) => j.laneKind === "builder").length;
+  const floor = opts.manualCount ? running : defaultBuilderCount(parsed);
+  const builderCount = Math.max(opts.builderCount ?? 0, floor);
   const { lanes, warnings } = buildLanes(parsed, data, { builderCount });
   const helperLevel = new Map(parsed.helpers.map((h) => [h.itemId, h]));
 
@@ -93,6 +103,40 @@ export function toImportRows(
     lanes: rows,
     warnings: [...parsed.warnings, ...warnings],
   };
+}
+
+/** A stored lane, as read back before a re-import. */
+export type StoredLane = Pick<
+  LaneRow,
+  "kind" | "slot" | "current_item_id" | "current_from_level" | "finish_at"
+>;
+
+const toSlotLane = <T extends StoredLane>(row: T): T & SlotLane => ({
+  ...row,
+  itemId: row.current_item_id,
+  fromLevel: row.current_from_level,
+  finishAt: row.finish_at ? Date.parse(row.finish_at) / 1000 : null,
+});
+
+/** Keeps jobs that were already running on the lane (and queue) they had. */
+export function keepLaneSlots(previous: StoredLane[], rows: LaneRow[]): LaneRow[] {
+  const idle = (kind: Lane["kind"], slot: number) =>
+    toSlotLane<LaneRow>({
+      kind,
+      slot,
+      current_item_id: null,
+      current_from_level: null,
+      finish_at: null,
+      flags: {},
+    });
+  return keepSlots(previous.map(toSlotLane), rows.map(toSlotLane), idle).map((r) => ({
+    kind: r.kind,
+    slot: r.slot,
+    current_item_id: r.current_item_id,
+    current_from_level: r.current_from_level,
+    finish_at: r.finish_at,
+    flags: r.flags,
+  }));
 }
 
 /** The F1 summary shown after an import. */
