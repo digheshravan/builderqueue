@@ -163,7 +163,46 @@ describe.skipIf(!env)("database (local Supabase)", () => {
     expect(r.ok && r.accountId).not.toBe(accountA);
   });
 
-  test("users can edit settings but not telegram_chat_id", async () => {
+  test("B cannot attach reminders on B's account to A's lane or queue item", async () => {
+    const { data: accB } = await b.client.from("accounts").select("id").single();
+    const accountB = accB!.id;
+    const { data: laneA } = await a.client
+      .from("lanes")
+      .select("id")
+      .eq("account_id", accountA)
+      .eq("kind", "builder")
+      .eq("slot", 3)
+      .single();
+    const { data: itemA } = await a.client
+      .from("queue_items")
+      .select("id")
+      .eq("lane_id", laneA!.id)
+      .single();
+    const base = {
+      account_id: accountB,
+      type: "free",
+      due_at: "2026-12-14T03:19:10Z",
+      send_at: "2026-12-14T03:19:10Z",
+    };
+
+    const { error: e1 } = await b.client.from("reminders").insert({ ...base, lane_id: laneA!.id });
+    expect(e1?.code).toBe("42501");
+    const { error: e2 } = await b.client
+      .from("reminders")
+      .insert({ ...base, queue_item_id: itemA!.id });
+    expect(e2?.code).toBe("42501");
+
+    const { data: laneB } = await b.client
+      .from("lanes")
+      .select("id")
+      .eq("account_id", accountB)
+      .limit(1)
+      .single();
+    const { error: ok } = await b.client.from("reminders").insert({ ...base, lane_id: laneB!.id });
+    expect(ok).toBeNull();
+  });
+
+  test("users can edit settings but not Telegram fields", async () => {
     const { error } = await a.client
       .from("profiles")
       .update({ timezone: "Europe/London" })
@@ -174,6 +213,11 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       .update({ telegram_chat_id: 123 })
       .eq("user_id", a.id);
     expect(chatErr?.code).toBe("42501");
+    const { error: codeErr } = await a.client
+      .from("profiles")
+      .update({ telegram_link_code: "chosen" })
+      .eq("user_id", a.id);
+    expect(codeErr?.code).toBe("42501");
   });
 
   test("anonymous clients see nothing and cannot import", async () => {

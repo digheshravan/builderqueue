@@ -331,8 +331,13 @@ export type Database = {
           created: boolean;
         }[];
       };
+      lane_in_account: { Args: { p_account_id: string; p_lane_id: string }; Returns: boolean };
       owns_account: { Args: { p_account_id: string }; Returns: boolean };
       owns_lane: { Args: { p_lane_id: string }; Returns: boolean };
+      queue_item_in_account: {
+        Args: { p_account_id: string; p_queue_item_id: string };
+        Returns: boolean;
+      };
     };
     Enums: {
       [_ in never]: never;
