@@ -1,0 +1,17 @@
+{
+  "name": "worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import tsx src/index.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src test"
+  },
+  "dependencies": {
+    "@builderqueue/core": "workspace:*",
+    "@builderqueue/db": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "grammy": "^1.48.0"
+  }
+}
