@@ -38,7 +38,7 @@ The export is one JSON object. This describes the fields we use, based on `tests
 - `finish_at = timestamp + timer` (both in seconds, UTC).
 - An entry with a `timer` is upgrading **from `lvl` to `lvl + 1`**. Show "L19 → 20".
 - Running entries appear once each, apart from the grouped `cnt` entries.
-- A timer in `buildings` or `heroes` = a home builder lane. In `units`, `spells` or `siege_machines` = the lab lane. In `pets` = the pet house lane. In `buildings2` or `heroes2` = a Builder Base lane.
+- A timer in `buildings`, `heroes` or `traps` = a home builder lane. In `units`, `spells` or `siege_machines` = the lab lane. In `pets` = the pet house lane. In `buildings2`, `heroes2` or `traps2` = a Builder Base lane. Timers in `guardians`, `equipment` or `units2` have no lane yet (kept with a warning, see OPEN_QUESTIONS #8).
 - Walls (ID `1000010`) never have builder lanes in our model. Ignore wall timers if they ever appear, but log them.
 - `1000097` has nested `types[].modules[]` with no timers (Crafted Defense style). Parse it without crashing and skip it for lanes.
 
@@ -77,7 +77,7 @@ Use this table as the expected output in parser tests. Note the duplicate IDs (`
 | 93000xxx | Helpers (93000000 / 93000001 are probably Apprentice / Lab Assistant; verify) |
 | 107000xxx | Guardians |
 
-Town Hall level = the `lvl` of the `1000001` entry. Builder hut count = `cnt` of `1000015`.
+Town Hall level = the `lvl` of the `1000001` entry. Builder Hall level = the `lvl` of `1000034` in `buildings2`. Home builder hut count = `cnt` of `1000015` (Builder's Hut) + `cnt` of `1000064` (B.O.B's Hut). The default builder count is `max(hut count, running home jobs)`, since temporary builders can exceed the huts.
 
 ## Static game data (names, costs, times, TH requirements)
 
