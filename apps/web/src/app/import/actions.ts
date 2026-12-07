@@ -1,0 +1,50 @@
+"use server";
+
+import { importExport, type ImportSummary } from "@builderqueue/db";
+import { MAX_EXPORT_BYTES } from "@builderqueue/core";
+import { revalidatePath } from "next/cache";
+import { requireUser } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+export type ImportState =
+  | { status: "idle" }
+  | { status: "error"; message: string; issues: string[] }
+  | {
+      status: "ok";
+      created: boolean;
+      accountId: string;
+      summary: ImportSummary;
+      warnings: string[];
+    };
+
+export async function importAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
+  await requireUser();
+  const raw = formData.get("export");
+  if (typeof raw !== "string" || raw.trim() === "") {
+    return { status: "error", message: "Paste your export or choose a file first.", issues: [] };
+  }
+  if (new TextEncoder().encode(raw).length > MAX_EXPORT_BYTES) {
+    return { status: "error", message: "Export is larger than 1 MB.", issues: [] };
+  }
+
+  const supabase = await createClient();
+  const result = await importExport(supabase, raw.trim());
+  if (!result.ok) {
+    // Never echo DB internals to the browser.
+    const message =
+      result.error.code === "db_error"
+        ? "Couldn't save the import. Please try again."
+        : result.error.message;
+    if (result.error.code === "db_error") console.error("[import] db error:", result.error.message);
+    return { status: "error", message, issues: (result.error.issues ?? []).slice(0, 10) };
+  }
+
+  revalidatePath("/accounts");
+  return {
+    status: "ok",
+    created: result.created,
+    accountId: result.accountId,
+    summary: result.summary,
+    warnings: result.warnings,
+  };
+}
