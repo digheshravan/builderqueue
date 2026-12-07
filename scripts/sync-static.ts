@@ -23,13 +23,21 @@ async function main() {
   const items = normalizeClashKing(raw);
 
   const file: StaticDataFile = {
-    source: { name: "ClashKingAssets", repo: `https://github.com/${REPO}`, path: PATH, commit, license: "GPL-3.0" },
+    source: {
+      name: "ClashKingAssets",
+      repo: `https://github.com/${REPO}`,
+      path: PATH,
+      commit,
+      license: "GPL-3.0",
+    },
     version: commit.slice(0, 7),
     fetchedAt: new Date().toISOString(),
     items,
   };
   writeFileSync(OUT, JSON.stringify(file) + "\n");
-  console.log(`Wrote ${Object.keys(items).length} items to ${OUT} (source ${REPO}@${file.version})`);
+  console.log(
+    `Wrote ${Object.keys(items).length} items to ${OUT} (source ${REPO}@${file.version})`,
+  );
 }
 
 main().catch((err) => {

@@ -18,7 +18,10 @@ export interface StaticLevel {
   durationSec: number;
   thRequired: number | null;
   /** Non-TH gate, e.g. Laboratory or Pet House level (see OPEN_QUESTIONS #10). */
-  requires: { building: "laboratory" | "pet_house" | "hero_hall" | "blacksmith"; level: number } | null;
+  requires: {
+    building: "laboratory" | "pet_house" | "hero_hall" | "blacksmith";
+    level: number;
+  } | null;
 }
 
 export interface StaticItem {
