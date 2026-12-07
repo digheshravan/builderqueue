@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 
 /** Only allow same-site relative redirects. */
 function safeNext(next: string | null): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/accounts";
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
 }
 
 export async function GET(request: NextRequest) {

@@ -123,8 +123,11 @@ function ImportResult({
           </ul>
         </div>
       )}
-      <Link href="/accounts" className="mt-4 inline-block text-sm underline">
-        Go to accounts
+      <Link
+        href={`/dashboard?account=${state.accountId}`}
+        className="mt-4 inline-block text-sm underline"
+      >
+        Go to the dashboard
       </Link>
     </section>
   );

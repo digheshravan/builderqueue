@@ -15,7 +15,7 @@ export async function sendMagicLink(_prev: LoginState, formData: FormData): Prom
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email: parsed.data,
-    options: { emailRedirectTo: `${appUrl()}/auth/confirm?next=/accounts` },
+    options: { emailRedirectTo: `${appUrl()}/auth/confirm?next=/dashboard` },
   });
   if (error) return { status: "error", message: "Couldn't send the link. Try again in a minute." };
   return { status: "sent", message: `Check ${parsed.data} for a sign-in link.` };

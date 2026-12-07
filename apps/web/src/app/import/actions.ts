@@ -39,7 +39,7 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
     return { status: "error", message, issues: (result.error.issues ?? []).slice(0, 10) };
   }
 
-  revalidatePath("/accounts");
+  revalidatePath("/", "layout");
   return {
     status: "ok",
     created: result.created,
