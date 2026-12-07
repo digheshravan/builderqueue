@@ -1,0 +1,40 @@
+# BuilderQueue
+
+A personal upgrade queuer for Clash of Clans. Paste your in-game village export, see every builder, lab, pet house and Builder Base builder as a timeline lane, queue the *next* upgrade for each lane, and get free Telegram reminders:
+
+- **24h before** a builder frees up → "farm this much loot for your next upgrade"
+- **When it frees up** → "start X now" (with inline buttons: Started / Snooze / Skip)
+- **Sleep-aware**: nothing lands at 3 a.m.; alerts shift to your wake time or the evening before
+- **Loot forecast**: predicts whether you'll have the gold / elixir / dark elixir in time
+- **Helper reminders**: Builder's Apprentice and Lab Assistant cooldowns
+- **Multiple accounts**: one dashboard, many player tags
+
+> Not affiliated with, endorsed, sponsored, or specifically approved by Supercell. Supercell is not responsible for it. Made under Supercell's Fan Content Policy (supercell.com/fan-content-policy).
+
+## Docs
+
+| File | What it covers |
+|---|---|
+| `CLAUDE.md` | Rules for the coding agent: stack, commands, conventions |
+| `docs/PRD.md` | Features, user stories, acceptance criteria |
+| `docs/ARCHITECTURE.md` | Stack, services, database schema, key algorithms |
+| `docs/DATA_FORMAT.md` | The in-game export JSON, field by field |
+| `docs/NOTIFICATIONS.md` | Telegram bot, message templates, sleep-aware rules |
+| `docs/ROADMAP.md` | Build phases, with the model and effort to use for each |
+| `PROMPT.md` | The kickoff prompt to paste into the coding agent |
+| `tests/fixtures/sample-export.json` | A real export for tests |
+
+## Getting the export in-game
+
+Settings → More Settings → Data Export → Copy. Paste it into the site's import box.
+
+## Quick start (after Phase 2)
+
+```bash
+pnpm install
+cp .env.example .env.local     # fill in Supabase + Telegram values
+pnpm db:migrate
+pnpm dev                       # web app on http://localhost:3000
+pnpm worker                    # reminder worker + Telegram bot (long polling)
+pnpm test
+```
