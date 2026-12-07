@@ -74,7 +74,9 @@ export function createStaticData(file: StaticDataFile): StaticData {
         if (!next || next.durationSec <= 0) continue;
         const hall = instance.village === "builder" ? bh : th;
         if (next.thRequired !== null && next.thRequired > hall) continue;
+        // These are Home Village buildings. Builder Base items are gated by Builder Hall above.
         if (
+          instance.village === "home" &&
           next.requires &&
           gateLevel(parsed, GATE_BUILDING_IDS[next.requires.building]) < next.requires.level
         )

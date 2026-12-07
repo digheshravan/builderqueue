@@ -21,12 +21,22 @@ describe("gate buildings", () => {
 
   test("no option needs a gate level above the export's", () => {
     const levels = new Map(parsed.instances.map((i) => [i.itemId, i.level ?? 0]));
-    for (const { next } of staticData.upgradeable(parsed)) {
-      if (!next.requires) continue;
+    for (const { instance, next } of staticData.upgradeable(parsed)) {
+      if (instance.village !== "home" || !next.requires) continue;
       expect(levels.get(GATE_BUILDING_IDS[next.requires.building])).toBeGreaterThanOrEqual(
         next.requires.level,
       );
     }
+  });
+
+  test("Builder Base items don't depend on the home Laboratory", () => {
+    const builderBase = (p: typeof parsed) =>
+      staticData.upgradeable(p).filter((o) => o.instance.village === "builder").length;
+    const without = {
+      ...parsed,
+      instances: parsed.instances.filter((i) => i.itemId !== GATE_BUILDING_IDS.laboratory),
+    };
+    expect(builderBase(without)).toBe(builderBase(parsed));
   });
 
   test.each(["lab", "pet"] as const)("without its gate building, %s offers nothing", (kind) => {
