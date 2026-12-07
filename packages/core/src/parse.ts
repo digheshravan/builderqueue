@@ -11,7 +11,8 @@ import type {
 export const MAX_EXPORT_BYTES = 1_000_000;
 
 const TOWN_HALL_ID = 1000001;
-const BUILDERS_HUT_ID = 1000015;
+/** Builder's Hut and B.O.B's Hut each house one home builder. */
+const BUILDER_HUT_IDS = new Set([1000015, 1000064]);
 const WALL_IDS = new Set([1000010, 1000033]); // home walls, Builder Base walls
 
 /** Sections that hold upgradeable entries, with their village and lane kind. */
@@ -133,7 +134,7 @@ function normalize(
       if (section === "buildings" && e.data === TOWN_HALL_ID && level !== null) {
         thLevel = Math.max(thLevel ?? 0, level);
       }
-      if (section === "buildings" && e.data === BUILDERS_HUT_ID) {
+      if (section === "buildings" && BUILDER_HUT_IDS.has(e.data)) {
         hutCount += e.timer !== undefined ? 1 : (e.cnt ?? 1);
       }
 

@@ -66,7 +66,7 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
   });
 
   test("default builder count is max(huts, running) with no warnings", () => {
-    expect(parsed.hutCount).toBe(5);
+    expect(parsed.hutCount).toBe(6);
     expect(of("builder")).toHaveLength(7);
     expect(warnings).toEqual([]);
   });

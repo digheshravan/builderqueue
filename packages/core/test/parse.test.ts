@@ -116,7 +116,7 @@ describe("parseExport on the sample fixture", () => {
     expect(p.exportedAt).toBe(EXPORT_TS);
     expect(asTable(formatLocal(p.exportedAt, IST))).toBe("Mon 7 Dec 14:01");
     expect(p.thLevel).toBe(19);
-    expect(p.hutCount).toBe(5);
+    expect(p.hutCount).toBe(6); // 5 Builder's Huts + B.O.B's Hut
   });
 
   test("reproduces every running job in the DATA_FORMAT table, in UTC and IST", () => {
