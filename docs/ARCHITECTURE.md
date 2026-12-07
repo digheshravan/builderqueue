@@ -11,7 +11,8 @@
 ```
 
 - All game logic sits in `packages/core` (pure functions). The web app and the worker both import it.
-- The web app writes accounts, lanes, queue items and settings, then calls `regenerateReminders(accountId)` (a server action using core) to rebuild the `reminders` rows.
+- The web app writes accounts, lanes, queue items and settings, then calls `regenerateReminders(accountId)` (a server action using core) to rebuild the `reminders` rows. Imports go through `importExport()` in `packages/db`, which validates with core and calls the `apply_import` RPC as the signed-in user.
+- Auth: Supabase magic link (PKCE). Next.js 16 `proxy.ts` (formerly middleware) refreshes the session cookie and redirects signed-out users; pages still verify the user server-side (`requireUser()`).
 - The worker only reads due reminders, sends them, and handles button presses (which call the same core functions and regenerate).
 
 ### Why these choices
@@ -20,7 +21,14 @@
 - **Firebase scheduled functions** need the paid Blaze plan, so we use Supabase plus a small worker instead.
 - **Fallback if the home server is down**: the worker is a plain Node process, so it can also run on any free VM, or as a Supabase Edge Function triggered by `pg_cron` (Phase 7 option).
 
-## Database (Supabase, all tables with RLS `user_id = auth.uid()`)
+## Database (Supabase, RLS on every table)
+
+The source of truth is `supabase/migrations/`. Notes from Phase 2:
+- `profiles` and `accounts` use `user_id = auth.uid()`. `lanes`, `queue_items`, `loot` and `reminders` have no `user_id`, so their policies call `owns_account(account_id)` / `owns_lane(lane_id)` (security definer helpers).
+- `lanes` has `unique (account_id, kind, slot)` so a re-import updates lanes in place and never orphans queue items.
+- Users may update only the settings columns of `profiles`; `telegram_chat_id` is written by the worker (service role). `anon` has no table access.
+- `apply_import(...)` is a security-invoker plpgsql function that creates or updates the account and upserts its lanes in one transaction (RLS still applies).
+- Helper lanes store the helper's ID in `current_item_id`, its level in `current_from_level`, and its ready-again time in `finish_at` (null = ready).
 
 ```sql
 profiles (

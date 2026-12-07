@@ -28,13 +28,18 @@ A personal upgrade queuer for Clash of Clans. Paste your in-game village export,
 
 Settings → More Settings → Data Export → Copy. Paste it into the site's import box.
 
-## Quick start (after Phase 2)
+## Quick start (local)
+
+Needs Node 22+, pnpm and Docker (for the local Supabase stack).
 
 ```bash
 pnpm install
-cp .env.example .env.local     # fill in Supabase + Telegram values
-pnpm db:migrate
+pnpm db:start                  # local Supabase in Docker; prints URL and anon key
+cp .env.example apps/web/.env.local   # paste the local URL + anon key
+pnpm db:reset                  # apply all migrations to the local database
 pnpm dev                       # web app on http://localhost:3000
-pnpm worker                    # reminder worker + Telegram bot (long polling)
-pnpm test
+pnpm test                      # vitest; DB tests run when local Supabase is up
 ```
+
+Magic-link emails go to the local Mailpit inbox at http://127.0.0.1:54324.
+Other scripts: `pnpm db:types` (regenerate DB types), `pnpm db:push` (apply migrations to a linked hosted project), `pnpm data:sync` (refresh static game data), `pnpm worker` (Phase 5).
