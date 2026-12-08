@@ -42,6 +42,7 @@ const entrySchema = z.looseObject({
   cnt: nonNeg.optional(),
   timer: nonNeg.optional(),
   helper_recurrent: z.boolean().optional(),
+  helper_timer: nonNeg.optional().catch(undefined),
   extra: z.boolean().optional(),
   gear_up: z.number().optional(),
   helper_cooldown: nonNeg.optional(),
@@ -178,6 +179,7 @@ function normalize(
           toLevel: level + 1,
           timerSec: e.timer,
           finishAt: exportedAt + e.timer,
+          ...(e.helper_timer !== undefined ? { helperTimerSec: e.helper_timer } : {}),
           flags: { helperRecurrent: e.helper_recurrent === true, extra: e.extra === true },
         });
         continue;

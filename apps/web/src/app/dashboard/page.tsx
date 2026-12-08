@@ -1,7 +1,6 @@
 import {
   dashboardStats,
   equipmentPlan,
-  formatLocal,
   MAX_QUEUE_PER_LANE,
   scheduleLane,
   staleQueueIds,
@@ -26,8 +25,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AllVillages } from "./all-villages";
 import { HelpersStrip } from "./helpers-strip";
 import { LaneCard } from "./lane-card";
-import { LootForm } from "./loot-form";
-import { NextLanes } from "./next-lanes";
+import { groupDashboardQueue } from "./queue-groups";
 import { villageStations } from "./station-model";
 import { VillageHeader } from "./village-header";
 import { VillageStations } from "./village-stations";
@@ -76,7 +74,6 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   if (!plan) return <VillageUnavailable />;
 
   const village = base === "builder" ? "builder" : "home";
-  const builderKind = village === "builder" ? "bb_builder" : "builder";
   const hallLevel =
     village === "builder"
       ? (plan.parsed?.bhLevel ?? null)
@@ -88,23 +85,13 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         (hallLevel !== null || lane.finishAt !== null || lane.queue.length > 0)
       : lane.kind !== "bb_builder",
   );
-  const builders = lanes
-    .filter((lane) => lane.kind === builderKind)
-    .map((lane) => ({ lane, ...scheduleLane(lane, now) }));
+  const groups = groupDashboardQueue(village, lanes, plan.parsed);
+  const queueLanes = [...groups.builders, ...groups.specialists];
+  const builders = groups.builders.map((lane) => ({ lane, ...scheduleLane(lane, now) }));
   const nextFreeAt = builders.length ? Math.min(...builders.map(({ freeAt }) => freeAt)) : null;
   const nextPlannerLane = builders
     .filter(({ lane }) => lane.queue.length < MAX_QUEUE_PER_LANE)
     .sort((a, b) => a.endAt - b.endAt || a.lane.slot - b.lane.slot)[0]?.lane;
-  const values = Object.fromEntries(
-    Object.entries(loot?.balances ?? {}).flatMap(([resource, b]) => {
-      const key = resource === "dark_elixir" ? "dark" : resource;
-      return [
-        [key, b.amount],
-        [key + "_rate", b.rate],
-        ["storage_" + key, b.capacity],
-      ];
-    }),
-  );
   const stale = plan.parsed
     ? staleQueueIds(
         plan.parsed,
@@ -134,13 +121,12 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
           ),
         }
       : undefined;
-  const queuedLane = lanes.find((lane) => lane.queue.some((item) => item.id === queued));
+  const queuedLane = queueLanes.find((lane) => lane.queue.some((item) => item.id === queued));
   const queueAndHelpers = (
     <>
       {village === "home" && (
-        <HelpersStrip helpers={plan.parsed?.helpers ?? []} now={now} timezone={sleep.timeZone} />
+        <HelpersStrip parsed={plan.parsed} lanes={queueLanes} now={now} timezone={sleep.timeZone} />
       )}
-      <NextLanes lanes={lanes} now={now} timezone={sleep.timeZone} />
       <section
         id="upgrade-queue"
         aria-labelledby="upgrade-queue-title"
@@ -151,7 +137,6 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             <h2 id="upgrade-queue-title" className="text-2xl font-semibold tracking-tight">
               Upgrade queue
             </h2>
-            <p className="text-sm text-muted-foreground">Next 14 days · center mark at day 7</p>
           </div>
           {nextPlannerLane && (
             <Link
@@ -164,34 +149,39 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             </Link>
           )}
         </div>
-        {village === "home" && (
-          <LootForm
-            accountId={selected.id}
-            values={values}
-            updated={loot ? formatLocal(loot.updatedAt, sleep.timeZone) : null}
-          />
-        )}
-        {lanes.length === 0 ? (
+        {queueLanes.length === 0 ? (
           <PortalState title="No upgrade lanes yet">
             <Link href="/import" className={buttonVariants({ variant: "link", size: "touch" })}>
               Import a village export
             </Link>
           </PortalState>
         ) : (
-          <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {lanes.map((lane) => (
-              <LaneCard
-                key={lane.id}
-                lane={lane}
-                stale={stale}
-                loot={loot}
-                accountId={selected.id}
-                openQueueId={typeof queued === "string" ? queued : undefined}
-                sleep={sleep}
-                now={now}
-              />
-            ))}
-          </ul>
+          [
+            { title: "Builders", lanes: groups.builders },
+            { title: "Specialist buildings", lanes: groups.specialists },
+          ].map(
+            ({ title, lanes: group }) =>
+              group.length > 0 && (
+                <section key={title} className="space-y-2">
+                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+                    {group.map((lane) => (
+                      <LaneCard
+                        key={lane.id}
+                        lane={lane}
+                        stale={stale}
+                        loot={loot}
+                        accountId={selected.id}
+                        openQueueId={typeof queued === "string" ? queued : undefined}
+                        sleep={sleep}
+                        now={now}
+                        village={village}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ),
+          )
         )}
       </section>
     </>
@@ -210,7 +200,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         level={hallLevel}
         nextFreeAt={nextFreeAt}
         now={now}
-        stats={dashboardStats(lanes, now)}
+        stats={dashboardStats(queueLanes, now)}
       />
 
       <VillageStations

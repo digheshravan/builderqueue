@@ -1,9 +1,8 @@
-import type { LootResource, LootSnapshot } from "@builderqueue/core";
+import type { LootResource, LootSnapshot, Village } from "@builderqueue/core";
 import {
   formatLocal,
   isInWindow,
   MAX_QUEUE_PER_LANE,
-  scheduleLane,
   staticData,
   type DailyWindow,
 } from "@builderqueue/core";
@@ -13,7 +12,9 @@ import { SelectTimelineLane } from "@/components/island/selection";
 import { TimeLeft } from "@/components/time-left";
 import { laneLabel } from "@/lib/labels";
 import { QueueList, type QueueRow } from "./queue-list";
-import { Timeline, type Bar } from "./timeline";
+import { Illustration } from "./station-illustration";
+import { currentTone } from "./timeline";
+import { upgradeArtwork } from "./upgrade-art";
 
 interface Props {
   lane: StoredPlanLane;
@@ -23,20 +24,29 @@ interface Props {
   stale: Set<string>;
   sleep: DailyWindow;
   now: number;
+  village: Village;
 }
 
-export function LaneCard({ lane, stale, loot, accountId, openQueueId, sleep, now }: Props) {
-  const { idle, freeAt, segments } = scheduleLane(lane, now);
+export function LaneCard({
+  lane,
+  stale,
+  loot,
+  accountId,
+  openQueueId,
+  sleep,
+  now,
+  village,
+}: Props) {
   const label = laneLabel(lane.kind, lane.slot);
-  const current = !idle && lane.currentItemId !== null ? lane.currentItemId : null;
-  const currentName = current === null ? null : staticData.nameOf(current).name;
-  const from = lane.currentFromLevel ?? 0;
+  const activeFinish = lane.finishAt !== null && lane.finishAt > now ? lane.finishAt : null;
+  const currentId = activeFinish !== null ? lane.currentItemId : null;
+  const currentName = currentId === null ? "Active upgrade" : staticData.nameOf(currentId).name;
+  const from = lane.currentFromLevel;
 
-  const rows: QueueRow[] = segments.map(({ item, endAt }) => ({
+  const rows: QueueRow[] = lane.queue.map((item) => ({
     id: item.id,
-    title: `${staticData.nameOf(item.itemId).name} → L${item.targetLevel}`,
-    finish: formatLocal(endAt, sleep.timeZone),
-    asleep: isInWindow(endAt, sleep),
+    title: `${staticData.nameOf(item.itemId).name} · L${item.targetLevel - 1} → L${item.targetLevel}`,
+    art: upgradeArtwork(village, item.itemId, item.targetLevel),
     resource: item.resource,
     balance: loot?.balances[item.resource as LootResource]?.amount ?? null,
     openLoot: item.id === openQueueId,
@@ -45,55 +55,70 @@ export function LaneCard({ lane, stale, loot, accountId, openQueueId, sleep, now
     durationSec: item.durationSec,
   }));
 
-  const bars: Bar[] = [
-    ...(idle
-      ? []
-      : [{ startAt: now, endAt: freeAt, label: currentName ?? label, tone: "current" as const }]),
-    ...segments.map((s, i) => ({
-      startAt: s.startAt,
-      endAt: s.endAt,
-      label: rows[i]!.title,
-      tone: "queued" as const,
-    })),
-  ];
-
   return (
     <li
       id={`lane-${lane.id}`}
       tabIndex={-1}
-      className={`flex min-w-0 scroll-mt-4 flex-col gap-3 rounded-xl border p-3 target:border-ring target:ring-1 target:ring-ring has-[[aria-pressed=true]]:border-ring has-[[aria-pressed=true]]:ring-1 has-[[aria-pressed=true]]:ring-ring sm:p-4 ${
-        idle ? "border-ring/40 bg-accent" : "border-border bg-card"
-      }`}
+      className="min-w-0 scroll-mt-4 space-y-3 rounded-xl border border-border bg-card p-3 target:border-ring target:ring-1 target:ring-ring has-[[aria-pressed=true]]:border-ring sm:p-4"
     >
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
         <SelectTimelineLane id={lane.id} label={label} />
-        {idle ? (
-          <p className="text-sm font-medium text-primary">
-            {lane.kind === "builder" || lane.kind === "bb_builder" ? "Builder" : label} free now
-          </p>
-        ) : (
-          <p className="text-sm tabular-nums">
-            <TimeLeft at={freeAt} now={now} done="done" />
-          </p>
-        )}
+        {activeFinish === null && <p className="text-sm font-medium text-primary">Ready now</p>}
       </div>
-      {current !== null && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          <span className="font-medium text-zinc-900 dark:text-zinc-100">{currentName}</span> L
-          {from} → L{from + 1} · {formatLocal(freeAt, sleep.timeZone)}
-          {isInWindow(freeAt, sleep) && (
-            <span className="text-indigo-600 dark:text-indigo-400"> · while you sleep</span>
-          )}
-        </p>
+      {activeFinish !== null && (
+        <div className="flex items-center gap-3 rounded-lg bg-background px-2 py-2">
+          <Illustration
+            art={
+              currentId !== null && from !== null
+                ? upgradeArtwork(village, currentId, from + 1)
+                : null
+            }
+            variant="comparison"
+          />
+          <div className="min-w-0 flex-1 space-y-1">
+            <span
+              className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${currentTone.label}`}
+            >
+              Ongoing
+            </span>
+            <p className="break-words text-sm font-semibold">
+              {currentName}
+              {from !== null && (
+                <span className="font-normal text-muted-foreground">
+                  {" "}
+                  · L{from} → L{from + 1}
+                </span>
+              )}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Finishes {formatLocal(activeFinish, sleep.timeZone)}
+              {isInWindow(activeFinish, sleep) && (
+                <span className="font-medium text-indigo-700 dark:text-indigo-300">
+                  {" "}
+                  · While you sleep
+                </span>
+              )}
+            </p>
+            <p className="text-xs font-medium tabular-nums">
+              Remaining · <TimeLeft at={activeFinish} now={now} done="Ready" />
+            </p>
+          </div>
+        </div>
       )}
-      <Timeline bars={bars} now={now} />
-      {rows.length > 0 && <QueueList accountId={accountId} laneId={lane.id} rows={rows} />}
+      <QueueList
+        accountId={accountId}
+        lane={{ id: lane.id, kind: lane.kind, slot: lane.slot }}
+        rows={rows}
+        now={now}
+        timezone={sleep.timeZone}
+        ongoing={activeFinish === null ? null : { title: currentName, endAt: activeFinish }}
+      />
       {rows.length < MAX_QUEUE_PER_LANE && (
         <Link
           href={`/dashboard/queue?lane=${lane.id}`}
           prefetch={false}
           scroll={false}
-          className="inline-flex min-h-11 items-center self-start rounded-lg border border-zinc-300 px-3 text-sm font-medium hover:border-ring focus-visible:outline-2 focus-visible:outline-ring dark:border-zinc-700"
+          className="inline-flex min-h-touch items-center rounded-lg border border-border px-3 text-sm font-medium hover:border-ring focus-visible:outline-2 focus-visible:outline-ring"
         >
           Queue next
         </Link>

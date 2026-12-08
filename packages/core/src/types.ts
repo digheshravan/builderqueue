@@ -18,6 +18,8 @@ export interface RunningJob {
   toLevel: number;
   timerSec: number;
   finishAt: number;
+  /** Seconds remaining in a helper shift, when the export includes it. */
+  helperTimerSec?: number;
   flags: JobFlags;
 }
 

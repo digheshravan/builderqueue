@@ -1,50 +1,90 @@
-import { formatLocal, staticData, type HelperState } from "@builderqueue/core";
-import { Hourglass } from "lucide-react";
+import { formatLocal, type ParsedExport } from "@builderqueue/core";
+import type { StoredPlanLane } from "@builderqueue/db";
 import { TimeLeft } from "@/components/time-left";
+import { dashboardHelpers } from "./helper-assignment";
+import { HelperStationLink } from "./helper-station-link";
+import { Illustration } from "./station-illustration";
 
 export function HelpersStrip({
-  helpers,
+  parsed,
+  lanes,
   now,
   timezone,
 }: {
-  helpers: readonly HelperState[];
+  parsed: ParsedExport | null;
+  lanes: readonly StoredPlanLane[];
   now: number;
   timezone: string;
 }) {
+  const helpers = dashboardHelpers(parsed, lanes, now);
   return (
     <section className="space-y-2" aria-labelledby="helpers-title">
       <h2 id="helpers-title" className="text-lg font-semibold tracking-tight">
         Helpers
       </h2>
-      {helpers.length === 0 ? (
-        <p className="text-sm text-muted-foreground">The latest export has no helpers.</p>
-      ) : (
-        <ul className="grid divide-y divide-border overflow-hidden rounded-xl border border-border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {helpers.map((helper) => (
-            <li
-              key={helper.itemId}
-              className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-sm"
-            >
-              <span className="flex min-w-0 items-center gap-2 font-medium">
-                <Hourglass aria-hidden className="size-4 shrink-0 text-zinc-500" />
-                {staticData.nameOf(helper.itemId).name}
-              </span>
-              <span className="tabular-nums text-muted-foreground">
-                {helper.cooldownSec === null ? (
-                  "Cooldown unavailable"
-                ) : (
-                  <time
-                    dateTime={new Date(helper.readyAt * 1000).toISOString()}
-                    title={formatLocal(helper.readyAt, timezone)}
-                  >
-                    <TimeLeft at={helper.readyAt} now={now} done="Ready" />
-                  </time>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <ul className="grid grid-cols-2 items-stretch gap-3">
+        {helpers.map(({ itemId, name, portrait, state, assignment }) => (
+          <li key={itemId} className="min-w-0 rounded-xl border border-border bg-card p-3 sm:p-4">
+            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+              <div className="w-fit rounded-lg bg-accent/50">
+                <Illustration art={{ src: portrait, kind: "portrait" }} variant="comparison" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="break-words text-sm font-semibold sm:text-base">{name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {state && state.level > 0 ? `Level ${state.level}` : "Level unavailable"}
+                </p>
+              </div>
+            </div>
+            <dl className="mt-3 grid gap-3 border-t border-border pt-3 lg:grid-cols-2">
+              <div className="min-w-0 space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Cooldown</dt>
+                <dd className="break-words text-sm font-medium tabular-nums">
+                  {!state || state.cooldownSec === null ? (
+                    "Unavailable"
+                  ) : (
+                    <time
+                      dateTime={new Date(state.readyAt * 1000).toISOString()}
+                      title={formatLocal(state.readyAt, timezone)}
+                    >
+                      <TimeLeft at={state.readyAt} now={now} done="Ready" />
+                    </time>
+                  )}
+                </dd>
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <dt className="text-xs text-muted-foreground">Assignment</dt>
+                <dd className="break-words text-sm">
+                  {assignment ? (
+                    <>
+                      <span className="block font-medium">
+                        {assignment.upgrade}{" "}
+                        <span className="tabular-nums">
+                          L{assignment.from} → L{assignment.to}
+                        </span>
+                      </span>
+                      {assignment.lane && (
+                        <HelperStationLink id={assignment.lane.id} label={assignment.lane.label} />
+                      )}
+                      {assignment.shiftEnd !== null && (
+                        <span className="block text-xs text-muted-foreground">
+                          Shift remaining ·{" "}
+                          <TimeLeft at={assignment.shiftEnd} now={now} done="Ended" />
+                        </span>
+                      )}
+                      {assignment.recurring && (
+                        <span className="block text-xs text-muted-foreground">Keep assigned</span>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-muted-foreground">Unavailable in export</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

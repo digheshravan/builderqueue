@@ -1,6 +1,7 @@
 "use client";
-import type { Resource } from "@builderqueue/core";
-import { formatDuration } from "@builderqueue/core/format";
+import type { LaneKind, Resource } from "@builderqueue/core";
+import { formatDuration, formatLocal } from "@builderqueue/core/format";
+import { scheduleLane } from "@builderqueue/core/schedule";
 
 import {
   closestCenter,
@@ -24,13 +25,15 @@ import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
 import { useOnline } from "@/lib/use-online";
 import { override, remove, reorder, type ActionState } from "./actions";
+import { Illustration } from "./station-illustration";
+import { currentTone, priorityTones, Timeline } from "./timeline";
+import type { UpgradeArt } from "./upgrade-art";
 import { UpgradeLoot } from "./upgrade-loot";
 
 export interface QueueRow {
   id: string;
   title: string;
-  finish: string;
-  asleep: boolean;
+  art: UpgradeArt | null;
   stale: boolean;
   resource: Resource;
   balance: number | null;
@@ -44,12 +47,18 @@ const iconButton =
 
 export function QueueList({
   accountId,
-  laneId,
+  lane,
   rows,
+  now,
+  timezone,
+  ongoing,
 }: {
   accountId: string;
-  laneId: string;
+  lane: { id: string; kind: LaneKind; slot: number };
   rows: QueueRow[];
+  now: number;
+  timezone: string;
+  ongoing: { title: string; endAt: number } | null;
 }) {
   const [shown, setShown] = useOptimistic(rows);
   const [error, setError] = useState<string>();
@@ -70,7 +79,7 @@ export function QueueList({
       setShown(next);
       try {
         const result = await reorder(
-          laneId,
+          lane.id,
           next.map((row) => row.id),
         );
         setError(result.error);
@@ -100,18 +109,51 @@ export function QueueList({
     });
   }
 
+  const { segments } = scheduleLane(
+    { kind: lane.kind, slot: lane.slot, finishAt: ongoing?.endAt ?? null, queue: shown },
+    now,
+  );
+  const bars = [
+    ...(ongoing
+      ? [
+          {
+            startAt: now,
+            endAt: ongoing.endAt,
+            label: `Ongoing · ${ongoing.title}`,
+            color: currentTone.bar,
+          },
+        ]
+      : []),
+    ...segments.map(({ startAt, endAt, item }, index) => ({
+      startAt,
+      endAt,
+      label: `Priority ${index + 1} · ${item.title}`,
+      color: priorityTones[index]?.bar ?? priorityTones[0]!.bar,
+    })),
+  ];
+  if (bars.length === 0 && !error) return null;
+
   return (
-    <div aria-busy={pending}>
+    <div aria-busy={pending} className="space-y-3">
+      <Timeline bars={bars} />
       <DndContext
-        id={`queue-${laneId}`}
+        id={`queue-${lane.id}`}
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragEnd={drop}
       >
         <SortableContext items={shown.map((r) => r.id)} strategy={verticalListSortingStrategy}>
-          <ol className="flex flex-col gap-2">
-            {shown.map((row, i) => (
-              <Row key={row.id} accountId={accountId} row={row} disabled={disabled}>
+          <ol className="flex flex-col gap-2" aria-label="Upgrade priorities">
+            {segments.map(({ item: row, startAt, endAt }, i) => (
+              <Row
+                key={row.id}
+                accountId={accountId}
+                row={row}
+                disabled={disabled}
+                priority={i + 1}
+                starts={formatLocal(startAt, timezone)}
+                finishes={formatLocal(endAt, timezone)}
+              >
                 <button
                   type="button"
                   className={iconButton}
@@ -158,11 +200,17 @@ function Row({
   row,
   children,
   disabled,
+  priority,
+  starts,
+  finishes,
 }: {
   accountId: string;
   row: QueueRow;
   children: React.ReactNode;
   disabled: boolean;
+  priority: number;
+  starts: string;
+  finishes: string;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } =
     useSortable({ id: row.id, disabled });
@@ -173,28 +221,49 @@ function Row({
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className="scroll-mt-4 rounded-lg border border-border bg-card"
     >
-      <div className="flex flex-wrap items-center gap-1 p-1">
-        <button
-          type="button"
-          ref={setActivatorNodeRef}
-          disabled={disabled}
-          className={`${iconButton} cursor-grab touch-none`}
-          aria-label={`Drag ${row.title}`}
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="size-4" />
-        </button>
-        <p className="min-w-24 flex-1 break-words text-sm font-medium">{row.title}</p>
-        {children}
+      <div className="flex flex-wrap items-start gap-1 p-2">
+        <div className="flex min-w-40 flex-1 items-center gap-2">
+          <Illustration key={row.art?.src} art={row.art} variant="comparison" />
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+              <span
+                className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${priorityTones[priority - 1]?.label ?? priorityTones[0]!.label}`}
+              >
+                Priority {priority}
+              </span>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatDuration(row.durationSec)}
+              </span>
+            </div>
+            <p className="break-words text-sm font-medium">{row.title}</p>
+          </div>
+        </div>
+        <div className="ml-auto flex shrink-0 items-center">
+          <button
+            type="button"
+            ref={setActivatorNodeRef}
+            disabled={disabled}
+            className={`${iconButton} cursor-grab touch-none`}
+            aria-label={`Drag ${row.title}`}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="size-4" />
+          </button>
+          {children}
+        </div>
       </div>
       <div className="px-3 pb-2 text-xs text-muted-foreground">
-        <p>
-          {formatDuration(row.durationSec)} · Finishes {row.finish}
-          {row.asleep && (
-            <span className="text-indigo-600 dark:text-indigo-400"> · while you sleep</span>
-          )}
-        </p>
+        <dl className="grid grid-cols-2 gap-2 tabular-nums">
+          <div className="min-w-0">
+            <dt>Starts</dt>
+            <dd className="break-words font-medium text-foreground">{starts}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt>Finishes</dt>
+            <dd className="break-words font-medium text-foreground">{finishes}</dd>
+          </div>
+        </dl>
         {row.stale && (
           <p className="text-amber-700 dark:text-amber-400">
             Not available in your last export. It may already be started or done.

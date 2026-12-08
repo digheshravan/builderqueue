@@ -42,6 +42,10 @@ The export is one JSON object. This describes the fields we use, based on `tests
 - Walls (ID `1000010`) never have builder lanes in our model. Ignore wall timers if they ever appear, but log them.
 - `1000097` has nested `types[].modules[]` with no timers (Crafted Defense style). Parse it without crashing and skip it for lanes.
 
+### Helper assignments
+
+The dashboard uses `helper_recurrent` to mark a job with Keep assigned enabled. A valid optional `helper_timer` reports seconds remaining in the current shift from the export timestamp. Match the Builder’s Apprentice only to Home Village builder jobs and the Lab Assistant only to laboratory jobs. A saved lane link requires a unique match on lane kind, item ID, from-level, and finish time. An absent or ambiguous signal leaves the assignment unavailable. The helper fields do not change the saved upgrade finish time.
+
 ### Worked example (sample fixture, export Mon 7 Dec 2026 14:01:25 IST)
 
 | Section | ID | lvl | timer (s) | Finishes (IST) | Flags |

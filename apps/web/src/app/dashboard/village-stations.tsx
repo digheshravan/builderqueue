@@ -68,10 +68,11 @@ export function VillageStations({
                       <li key={station.id} className="min-w-0">
                         <button
                           type="button"
+                          id={`station-${station.id}`}
                           aria-pressed={selected.id === station.id}
                           aria-controls="station-current station-next"
                           onClick={() => select(station.id)}
-                          className="group flex min-h-touch w-full flex-col items-center gap-1 rounded-xl border border-transparent px-1 py-2 text-center hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-ring/50 aria-pressed:bg-accent"
+                          className="group flex min-h-touch w-full scroll-mt-4 flex-col items-center gap-1 rounded-xl border border-transparent px-1 py-2 text-center hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-ring/50 aria-pressed:bg-accent"
                         >
                           <StationStatus station={station} />
                           <Illustration

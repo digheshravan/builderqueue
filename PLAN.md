@@ -197,3 +197,15 @@ Goal: fill the artwork gaps inside the Home Village Laboratory and Pet House upg
 - [x] Test artwork lookup and fallback, cap and unlock filtering, cost calculations and unknown balances, cross-account isolation, concurrent reordering, import completion and undo. Verify phone and desktop interactions on the authenticated dashboard, apply migrations locally, run the full suite with zero skips, and update `HANDOFF.md` and `docs/DATA_FORMAT.md`.
 
 Risks. The saved export includes equipment levels and has no ore-balance fields. The current artwork resolver covers buildings, traps and heroes, so the lab or pet facility can render while the project in its lane uses the generic icon. Equipment costs and gates change with game updates. Keep one pinned, verifiable source and preserve queue and reminder behavior during data refreshes. A GitHub push remains subject to the separate owner confirmation.
+
+## Helper assignments on the village dashboard
+
+- [x] Read the optional `helper_timer` from exports and resolve Builder’s Apprentice and Lab Assistant assignments from the relevant running jobs. Match only unique jobs and saved lanes. Keep missing cooldowns and unresolved assignments explicit.
+- [x] Replace the Helpers strip with two aligned cards using the verified ClashKing portraits, levels, cooldowns, upgrade names and lane links. Leave Alchemist out of the strip.
+- [x] Test old exports, recurring and active assignments, and ambiguous lane matches. Verify locally in Obscura and at phone and desktop widths.
+
+## Main dashboard queue priorities
+
+- [x] Remove the availability strip and account-wide loot/rates disclosure from village detail. Group queue cards into builders and specialist buildings. Show a seventh Home Village builder only when the export identifies a seventh builder hut or slot independently of ambiguous timing flags.
+- [x] Reuse the saved three-item queue and reorder controls. Give current work and priorities 1–3 distinct colors, add target-level images, show local dates for queued starts and finishes, and flag sleep overlap only on ongoing work. Keep the timeline and dates synchronized when priorities move.
+- [x] Check the full three-priority interaction on phone and desktop, verify the specialist lanes and hidden seventh builder, and run the full project checks.

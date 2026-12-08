@@ -10,6 +10,7 @@
     "./coc-profile": "./src/coc-profile.ts",
     "./equipment-limit": "./src/equipment-limit.ts",
     "./format": "./src/format.ts",
+    "./schedule": "./src/schedule.ts",
     "./sleep": "./src/sleep.ts"
   },
   "scripts": {

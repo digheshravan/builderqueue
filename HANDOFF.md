@@ -1,6 +1,6 @@
 # Handoff: BuilderQueue
 
-State as of 2026-12-08. Phases 0–7 of `docs/ROADMAP.md` are implemented. Phase 7 is ready for review in the working tree. The public GitHub repository contains the Phase 0–6 snapshot.
+BuilderQueue v1.0.0 · December 9, 2026. Includes Phases 0–7, the portal redesign, Telegram village import, Village Stations, the two-helper row, and the redesigned Upgrade Queue. [GitHub repository](https://github.com/digheshravan/builderqueue)
 
 ## Read first
 
@@ -12,6 +12,25 @@ State as of 2026-12-08. Phases 0–7 of `docs/ROADMAP.md` are implemented. Phase
 | `docs/PRD.md`, `docs/ARCHITECTURE.md` | Only the sections the phase touches |
 | `docs/NOTIFICATIONS.md` | Phases 4 and 5 |
 | `apps/web/AGENTS.md` | Next.js 16.5 differs from older versions; read its bundled docs before web work |
+
+## Skills and tools to use before making changes
+
+Before changing UI or collecting an export, game data or an artifact, review the applicable skills and the existing implementation. Record the source and verification in this handoff when they change.
+
+| Skill or tool used | When to reach for it | Source |
+|---|---|---|
+| Apple Design | Review the dashboard, menus, cards and forms before UI work. Check hierarchy, spacing, contrast, keyboard focus, touch targets, and reduced motion in both themes. The repository pins the skill in `.design-rules`. | [Apple Design skill](https://github.com/dickwu/apple-design-skill) |
+| Taste, `design-taste-frontend` | Use its existing-site review for queue and planner layout, artwork framing, alignment, and responsive screenshots. Preserve the product’s design tokens and audit real screens with fixture data. The UI review used revision `952435f`. | [Taste skill](https://github.com/Leonxlnx/taste-skill) |
+| Three.js skills | For the optional island and other 3D work, consult Fundamentals, React Three Fiber, Geometry, Lighting, Materials, Interaction, and Performance as needed. Check loader, texture and asset-pipeline guidance when adding external art. Keep the accessible DOM controls and static fallback. | [Three.js skills](https://github.com/CloudAI-X/threejs-skills) |
+| Obscura | Use the browser to check public source pages and asset indexes, corroborate export-field research, and inspect local authenticated pages with a disposable test account. The dashboard audit used Obscura 0.2.8. | [Obscura](https://github.com/h4ckf0r0day/obscura) |
+| Playwright and Lighthouse | Run browser checks for signed-in flows and capture actual layouts. Use Lighthouse for production accessibility and performance measurements. | [Playwright](https://github.com/microsoft/playwright), [Lighthouse](https://github.com/GoogleChrome/lighthouse) |
+
+### UI, exports, game data and artifacts
+
+1. **UI changes.** Start with Apple Design and Taste, then read the relevant Next.js docs bundled with the project. Check the current signed-in screen first. Validate the revised page on phone and desktop in both themes. Exercise keyboard, touch-sized controls, loading and empty states where relevant.
+2. **Village exports.** Consult `docs/DATA_FORMAT.md` and `docs/OPEN_QUESTIONS.md`. Confirm new fields and time units against sanitized exports or synthetic fixtures. Compare sources in Obscura when the meaning is uncertain. Keep raw private exports, tags from new personal fixtures, and tokens out of audit artifacts and commits.
+3. **Game data.** Check Supercell first. Pin the dataset revision, validate item IDs, required levels and units against the fixture, and record conflicting values or missing IDs. The current game-data and equipment sync paths are documented in `docs/DATA_FORMAT.md`. [Clash of Clans API](https://developer.clashofclans.com/) · [ClashKing Assets](https://github.com/ClashKingInc/ClashKingAssets) · [Goblins Farm game data](https://github.com/GoblinsFarm/clash-of-clans-data)
+4. **Artwork and artifacts.** Verify the source, rights, game item, level and variant before using an image. Label shared portraits accurately and keep a fallback for missing art. Use a real browser to inspect the final preview and retain its source links and test notes. [Supercell Fan Kit](https://fankit.supercell.com/clashofclans) · [Supercell Fan Content Policy](https://supercell.com/en/fan-content-policy/)
 
 ## What works
 
@@ -35,7 +54,7 @@ pnpm install
 pnpm db:start      # local Supabase
 pnpm db:migrate    # apply new migrations
 pnpm dev           # http://localhost:3000
-pnpm test          # 177 tests across core, db, web and worker
+pnpm test          # 227 tests across core, db, web and worker
 pnpm typecheck
 pnpm lint
 ```
@@ -223,7 +242,7 @@ The selected village dashboard uses station cards with the saved lane assignment
 
 Artwork comes from the Supercell Fan Kit or the level-indexed ClashKing Assets catalog. Hero portraits are identified as portraits, with the exported or queued level shown separately. The app links to source artwork with a visual fallback. Transparent margins are handled in the viewport. Credit appears in the site footer.
 
-Local Supabase verification passed 213 tests across 26 files, with zero skips, plus typecheck and lint. Signed-in Chrome checks at 390 px and 1440 px in light and dark verified the Hero Hall 12 to 13 and Air Defense 16 to 17 renders, keyboard selection, the plan sheet, and a balance update. GitHub release awaits explicit confirmation. The verified public destination is `digheshravan/builderqueue` on `main`. Public main is at the Phase 7 snapshot and lacks newer dashboard prerequisites, including the village header and upgrade loot card.
+Local Supabase verification passed 213 tests across 26 files, with zero skips, plus typecheck and lint. Signed-in Chrome checks at 390 px and 1440 px in light and dark verified the Hero Hall 12 to 13 and Air Defense 16 to 17 renders, keyboard selection, the plan sheet, and a balance update.
 
 ## Blacksmith equipment priorities
 
@@ -231,4 +250,14 @@ Select Blacksmith in Village Stations to see the account's Shiny, Glowy and Star
 
 Laboratory research, pets, and equipment now use item artwork indexed by game ID. These are shared portraits where a unique level render is unavailable. The pinned equipment cost catalog covers 43 matched IDs. Export IDs `90000062` and `90000063` still lack verified mappings, so they remain unavailable for planning.
 
-Local verification passed 220 tests across 28 files with zero skips, plus typecheck, lint and a webpack production build. The local migration has been applied. Chrome checks at 390 px dark and 1440 px light covered artwork loading, the eligible equipment picker, ore edits, target edits, reorder buttons, pointer drag-and-drop, and refreshing the page with the saved priorities. GitHub publication still awaits separate confirmation.
+Local verification passed 220 tests across 28 files with zero skips, plus typecheck, lint and a webpack production build. The local migration has been applied. Chrome checks at 390 px dark and 1440 px light covered artwork loading, the eligible equipment picker, ore edits, target edits, reorder buttons, pointer drag-and-drop, and refreshing the page with the saved priorities.
+
+## v1 Helpers and Upgrade Queue
+
+Helpers shows Builder’s Apprentice and Lab Assistant, with portraits, export levels, cooldowns, and a shift timer when the export supplies one. An assignment opens the matching Village Station when the saved lane is identifiable. The Alchemist is omitted from this dashboard section.
+
+The main queue groups Builders and Specialist buildings. Each lane supports three reorderable priorities with artwork and local start and finish dates. Current work and each priority use distinct colors, and reordering updates the dates and timeline together. The sleep flag is shown on ongoing work. Builder 7 appears only when the export confirms a seventh builder. The ambiguous extra-job flag does not count as confirmation. Saved lane data remains available to reconciliation.
+
+The dashboard no longer shows Next Available Lanes or the account-wide loot and farming rates dropdown. Individual upgrade cards retain their loot and balance controls. Blacksmith has a separate limit of five active equipment priorities.
+
+v1 verification passed 227 tests across 30 files with zero skips, typecheck, lint and the webpack production build. Browser checks covered helper jumps, specialist queues, three-priority drag reordering, matching dates and responsive layout.
