@@ -1,6 +1,6 @@
 "use server";
 
-import { addQueueItem, overrideQueueItem, removeQueueItem, reorderQueue } from "@builderqueue/db";
+import { addQueueItemWithId, overrideQueueItem, removeQueueItem, reorderQueue } from "@builderqueue/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
@@ -13,11 +13,15 @@ export async function addToQueue(_prev: ActionState, formData: FormData): Promis
   await requireUser();
   const input = addSchema.safeParse(Object.fromEntries(formData));
   if (!input.success) return { error: "Invalid request." };
-  const result = await addQueueItem(await createClient(), input.data);
+  const { base, ...upgrade } = input.data;
+  const result = await addQueueItemWithId(await createClient(), upgrade);
   if (!result.ok) return { error: result.message };
   revalidatePath("/dashboard", "layout");
   if (result.warning) return { error: result.warning };
-  redirect(`/dashboard?account=${input.data.accountId}`);
+  const baseQuery = base === "builder" ? "&base=builder" : "";
+  redirect(
+    `/dashboard?account=${upgrade.accountId}${baseQuery}&queued=${result.id}#queued-${result.id}`,
+  );
 }
 
 export async function reorder(laneId: string, ids: string[]): Promise<ActionState> {

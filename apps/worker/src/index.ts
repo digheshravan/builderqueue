@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@builderqueue/db";
 import { createBot } from "./bot";
+import { expireTelegramImports } from "./telegram-imports";
 import { tick } from "./scheduler";
 
 function required(name: string) {
@@ -20,7 +21,7 @@ const client = createClient<Database>(
     auth: { persistSession: false, autoRefreshToken: false },
   },
 );
-const bot = createBot(required("TELEGRAM_BOT_TOKEN"), client);
+const bot = createBot(required("TELEGRAM_BOT_TOKEN"), client, site.href);
 const stop = new AbortController();
 function shutdown() {
   stop.abort();
@@ -34,6 +35,7 @@ async function schedule() {
     const start = Date.now();
     try {
       await tick(client, bot.api, site.href, () => stop.signal.aborted);
+      if (!stop.signal.aborted) await expireTelegramImports(client, bot.api, site.href);
     } catch {
       console.error("[worker] scheduler tick failed");
     }

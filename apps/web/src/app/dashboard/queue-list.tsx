@@ -1,6 +1,6 @@
 "use client";
-import type { LootEstimate } from "@builderqueue/core";
-import { formatCompact } from "@builderqueue/core/format";
+import type { Resource } from "@builderqueue/core";
+import { formatDuration } from "@builderqueue/core/format";
 
 import {
   closestCenter,
@@ -22,27 +22,40 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from "lucide-react";
 import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { useOnline } from "@/lib/use-online";
 import { override, remove, reorder, type ActionState } from "./actions";
+import { UpgradeLoot } from "./upgrade-loot";
 
 export interface QueueRow {
   id: string;
   title: string;
-  detail: string;
   finish: string;
   asleep: boolean;
   stale: boolean;
-  estimate?: LootEstimate;
+  resource: Resource;
+  balance: number | null;
+  openLoot: boolean;
   cost: number;
   durationSec: number;
 }
 
 const iconButton =
-  "flex size-9 shrink-0 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 disabled:opacity-30 dark:hover:bg-zinc-800";
+  "flex size-touch shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted disabled:opacity-30";
 
-export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }) {
+export function QueueList({
+  accountId,
+  laneId,
+  rows,
+}: {
+  accountId: string;
+  laneId: string;
+  rows: QueueRow[];
+}) {
   const [shown, setShown] = useOptimistic(rows);
   const [error, setError] = useState<string>();
   const [pending, start] = useTransition();
+  const online = useOnline();
+  const disabled = pending || !online;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     // A short hold, so swiping past a handle still scrolls the page.
@@ -51,14 +64,19 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
   );
 
   function move(from: number, to: number) {
+    if (!online || from < 0 || to < 0) return;
     const next = arrayMove(shown, from, to);
     start(async () => {
       setShown(next);
-      const result = await reorder(
-        laneId,
-        next.map((r) => r.id),
-      );
-      setError(result.error);
+      try {
+        const result = await reorder(
+          laneId,
+          next.map((row) => row.id),
+        );
+        setError(result.error);
+      } catch {
+        setError("Couldn't update the queue. Reconnect and try again.");
+      }
     });
   }
 
@@ -71,9 +89,14 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
   }
 
   function discard(id: string) {
+    if (!online) return;
     start(async () => {
       setShown(shown.filter((r) => r.id !== id));
-      setError((await remove(id)).error);
+      try {
+        setError((await remove(id)).error);
+      } catch {
+        setError("Couldn't update the queue. Reconnect and try again.");
+      }
     });
   }
 
@@ -88,12 +111,12 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
         <SortableContext items={shown.map((r) => r.id)} strategy={verticalListSortingStrategy}>
           <ol className="flex flex-col gap-2">
             {shown.map((row, i) => (
-              <Row key={row.id} row={row}>
+              <Row key={row.id} accountId={accountId} row={row} disabled={disabled}>
                 <button
                   type="button"
                   className={iconButton}
                   aria-label={`Move ${row.title} up`}
-                  disabled={i === 0 || pending}
+                  disabled={i === 0 || disabled}
                   onClick={() => move(i, i - 1)}
                 >
                   <ArrowUp className="size-4" />
@@ -102,7 +125,7 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
                   type="button"
                   className={iconButton}
                   aria-label={`Move ${row.title} down`}
-                  disabled={i === shown.length - 1 || pending}
+                  disabled={i === shown.length - 1 || disabled}
                   onClick={() => move(i, i + 1)}
                 >
                   <ArrowDown className="size-4" />
@@ -111,7 +134,7 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
                   type="button"
                   className={iconButton}
                   aria-label={`Remove ${row.title}`}
-                  disabled={pending}
+                  disabled={disabled}
                   onClick={() => discard(row.id)}
                 >
                   <Trash2 className="size-4" />
@@ -122,7 +145,7 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
         </SortableContext>
       </DndContext>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-red-600">
+        <p role="alert" className="mt-2 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -130,19 +153,31 @@ export function QueueList({ laneId, rows }: { laneId: string; rows: QueueRow[] }
   );
 }
 
-function Row({ row, children }: { row: QueueRow; children: React.ReactNode }) {
+function Row({
+  accountId,
+  row,
+  children,
+  disabled,
+}: {
+  accountId: string;
+  row: QueueRow;
+  children: React.ReactNode;
+  disabled: boolean;
+}) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition } =
-    useSortable({ id: row.id });
+    useSortable({ id: row.id, disabled });
   return (
     <li
+      id={`queued-${row.id}`}
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
-      className="rounded-md border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950"
+      className="scroll-mt-4 rounded-lg border border-border bg-card"
     >
-      <div className="flex items-center gap-1 p-1">
+      <div className="flex flex-wrap items-center gap-1 p-1">
         <button
           type="button"
           ref={setActivatorNodeRef}
+          disabled={disabled}
           className={`${iconButton} cursor-grab touch-none`}
           aria-label={`Drag ${row.title}`}
           {...attributes}
@@ -150,32 +185,34 @@ function Row({ row, children }: { row: QueueRow; children: React.ReactNode }) {
         >
           <GripVertical className="size-4" />
         </button>
-        <p className="min-w-0 flex-1 truncate text-sm font-medium">{row.title}</p>
+        <p className="min-w-24 flex-1 break-words text-sm font-medium">{row.title}</p>
         {children}
       </div>
-      <div className="px-3 pb-2 text-xs text-zinc-600 dark:text-zinc-400">
-        <p>{row.detail}</p>
+      <div className="px-3 pb-2 text-xs text-muted-foreground">
         <p>
-          Finishes {row.finish}
+          {formatDuration(row.durationSec)} · Finishes {row.finish}
           {row.asleep && (
             <span className="text-indigo-600 dark:text-indigo-400"> · while you sleep</span>
           )}
         </p>
-        {row.estimate && (
-          <p className={row.estimate.status === "green" ? "text-emerald-700 dark:text-emerald-400" : row.estimate.status === "amber" ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"}>
-            Projected {formatCompact(row.estimate.projected)}
-            {row.estimate.shortfall > 0 ? ` · Short ${formatCompact(row.estimate.shortfall)}` : " · Enough loot"}
-            {row.estimate.neededRate ? ` · Farm ~${formatCompact(row.estimate.neededRate)}/day` : ""}
-            {row.estimate.exceedsCapacity ? " · Exceeds capacity" : ""}
-          </p>
-        )}
         {row.stale && (
           <p className="text-amber-700 dark:text-amber-400">
             Not available in your last export. It may already be started or done.
           </p>
         )}
+        <div className="mt-2">
+          <UpgradeLoot
+            accountId={accountId}
+            resource={row.resource}
+            cost={row.cost}
+            balance={row.balance}
+            initiallyOpen={row.openLoot}
+          />
+        </div>
         <details className="mt-1">
-          <summary className="cursor-pointer underline">Edit cost and time</summary>
+          <summary className="min-h-touch cursor-pointer py-3 underline">
+            Edit cost and time
+          </summary>
           <OverrideForm key={`${row.cost}-${row.durationSec}`} row={row} />
         </details>
       </div>
@@ -185,6 +222,7 @@ function Row({ row, children }: { row: QueueRow; children: React.ReactNode }) {
 
 function OverrideForm({ row }: { row: QueueRow }) {
   const [state, action, pending] = useActionState<ActionState, FormData>(override, {});
+  const online = useOnline();
   const minutes = Math.floor(row.durationSec / 60);
   const field = (name: string, label: string, value: number, width: string) => (
     <label className="flex flex-col gap-1">
@@ -195,7 +233,7 @@ function OverrideForm({ row }: { row: QueueRow }) {
         min={0}
         required
         defaultValue={value}
-        className={`${width} rounded-md border border-zinc-300 bg-transparent px-2 py-1 text-base dark:border-zinc-700`}
+        className={`${width} min-h-touch rounded-lg border border-input bg-background px-2 py-1 text-base`}
       />
     </label>
   );
@@ -208,13 +246,13 @@ function OverrideForm({ row }: { row: QueueRow }) {
       {field("minutes", "Min", minutes % 60, "w-16")}
       <button
         type="submit"
-        disabled={pending}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 disabled:opacity-60 dark:border-zinc-700"
+        disabled={pending || !online}
+        className="min-h-touch rounded-lg border border-input px-3 disabled:opacity-60"
       >
         Save
       </button>
       {state.error && (
-        <p role="alert" className="w-full text-red-600">
+        <p role="alert" className="w-full text-destructive">
           {state.error}
         </p>
       )}

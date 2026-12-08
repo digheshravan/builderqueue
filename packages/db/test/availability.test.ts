@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { loadAccountAvailability } from "../src";
+import { loadAccountAvailability, loadVillageAvailability } from "../src";
 import { adminClient, localSupabase, testUser } from "./supabase";
 
 const env = localSupabase();
@@ -16,8 +16,16 @@ test.skipIf(!env)(
       const { data: accounts } = await owner.client
         .from("accounts")
         .insert([
-          { user_id: owner.id, tag: "#AAA", nickname: "Main", builder_count: 1 },
+          {
+            user_id: owner.id,
+            tag: "#AAA",
+            nickname: "Main",
+            builder_count: 1,
+            th_level: 19,
+            last_export_at: iso(-200),
+          },
           { user_id: owner.id, tag: "#BBB", nickname: "Alt", builder_count: 1 },
+          { user_id: owner.id, tag: "#CCC", nickname: "No export", builder_count: 1 },
         ])
         .select("id,tag")
         .throwOnError();
@@ -42,6 +50,24 @@ test.skipIf(!env)(
         [main, "builder", 1, now + 200],
       ]);
       expect(await loadAccountAvailability(other.client, owner.id, now)).toEqual([]);
+
+      const villages = await loadVillageAvailability(owner.client, owner.id, now);
+      expect(villages).toHaveLength(3);
+      expect(villages.find((village) => village.id === main)).toMatchObject({
+        tag: "#AAA",
+        townHall: 19,
+        exportedAt: now - 200,
+        verified: false,
+        lanes: [
+          { kind: "builder", slot: 1, finishAt: now + 200, queued: 0 },
+          { kind: "helper", slot: 1, finishAt: now + 50, queued: 0 },
+        ],
+      });
+      expect(villages.find((village) => village.tag === "#CCC")).toMatchObject({
+        exportedAt: null,
+        lanes: [],
+      });
+      expect(await loadVillageAvailability(other.client, owner.id, now)).toEqual([]);
     } finally {
       for (const user of [owner, other])
         expect((await adminClient(env!).auth.admin.deleteUser(user.id)).error).toBeNull();

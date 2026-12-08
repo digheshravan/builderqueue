@@ -37,6 +37,7 @@ export interface ReconcileLane extends SlotLane {
 }
 
 export interface ReconcileChange {
+  level: number | null;
   kind: LaneKind;
   slot: number;
   itemId: number;
@@ -63,7 +64,10 @@ export function reconcile<T extends SlotLane>(
     if (kind === "helper") return rows;
 
     const old = previous.filter((l) => l.kind === kind);
-    const jobs = rows.filter(row => !row.preserve).filter(isBusy).sort((a, b) => a.finishAt - b.finishAt);
+    const jobs = rows
+      .filter((row) => !row.preserve)
+      .filter(isBusy)
+      .sort((a, b) => a.finishAt - b.finishAt);
     const pairs = old
       .filter(isBusy)
       .flatMap((o) =>
@@ -73,29 +77,47 @@ export function reconcile<T extends SlotLane>(
       )
       .sort((a, b) => a.gap - b.gap || a.slot - b.slot);
 
-    const placed = new Map<number, T>(rows.filter(row => row.preserve).map(row => [row.slot,row]));
+    const placed = new Map<number, T>(
+      rows.filter((row) => row.preserve).map((row) => [row.slot, row]),
+    );
     const matched = new Set<T>();
     for (const { old: prior, slot, job } of pairs) {
       if (placed.has(slot) || matched.has(job)) continue;
       placed.set(slot, { ...job, slot });
       matched.add(job);
-      if (job.finishAt < prior.finishAt) diff.boosted.push({kind,slot,itemId:job.itemId});
+      if (job.finishAt < prior.finishAt)
+        diff.boosted.push({ kind, slot, itemId: job.itemId, level: job.fromLevel + 1 });
     }
-    const open = old.filter(lane => !placed.has(lane.slot)).sort((a,b)=>a.slot-b.slot);
+    const open = old.filter((lane) => !placed.has(lane.slot)).sort((a, b) => a.slot - b.slot);
     for (const prior of open) {
       if (prior.itemId !== null && prior.finishAt !== null)
-        diff.completed.push({kind,slot:prior.slot,itemId:prior.itemId});
+        diff.completed.push({
+          kind,
+          slot: prior.slot,
+          itemId: prior.itemId,
+          level: prior.fromLevel === null ? null : prior.fromLevel + 1,
+        });
       const head = prior.head;
       if (!head) continue;
-      const candidates = jobs.filter(job => !matched.has(job) && job.itemId===head.itemId && job.fromLevel===head.targetLevel-1);
+      const candidates = jobs.filter(
+        (job) =>
+          !matched.has(job) && job.itemId === head.itemId && job.fromLevel === head.targetLevel - 1,
+      );
       const job = candidates[0];
       if (!job) continue;
-      ambiguous ||= candidates.length>1 || open.some(other => other!==prior && !placed.has(other.slot)
-        && other.head?.itemId===head.itemId && other.head.targetLevel===head.targetLevel);
-      placed.set(prior.slot,{...job,slot:prior.slot});
+      ambiguous ||=
+        candidates.length > 1 ||
+        open.some(
+          (other) =>
+            other !== prior &&
+            !placed.has(other.slot) &&
+            other.head?.itemId === head.itemId &&
+            other.head.targetLevel === head.targetLevel,
+        );
+      placed.set(prior.slot, { ...job, slot: prior.slot });
       matched.add(job);
       started.push(head.id);
-      diff.started.push({kind,slot:prior.slot,itemId:job.itemId});
+      diff.started.push({ kind, slot: prior.slot, itemId: job.itemId, level: job.fromLevel + 1 });
     }
 
     const slots = [...new Set([...rows, ...old].map((l) => l.slot))].sort((a, b) => a - b);
@@ -105,11 +127,11 @@ export function reconcile<T extends SlotLane>(
       if (matched.has(job)) continue;
       const slot = free.shift() ?? next++;
       placed.set(slot, { ...job, slot });
-      diff.newUnplanned.push({kind,slot,itemId:job.itemId});
+      diff.newUnplanned.push({ kind, slot, itemId: job.itemId, level: job.fromLevel + 1 });
     }
 
     const wanted = new Set([...rows.map((l) => l.slot), ...placed.keys()]);
     return [...wanted].sort((a, b) => a - b).map((s) => placed.get(s) ?? idle(kind, s));
   });
-  return {lanes,diff,started,ambiguous};
+  return { lanes, diff, started, ambiguous };
 }

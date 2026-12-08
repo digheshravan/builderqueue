@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
+import { ThemeSwitch } from "./theme-switch";
+import { VillageNav } from "./village-nav";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
@@ -13,54 +15,54 @@ export async function SiteHeader() {
         .eq("user_id", user.id)
         .order("created_at")
     : null;
+  const navLink = "min-h-touch min-w-touch items-center hover:underline";
   return (
-    <header className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 border-b border-zinc-200 px-4 dark:border-zinc-800">
-      <Link href="/" className={user ? "hidden font-semibold sm:inline" : "font-semibold"}>
+    <header
+      className={`min-h-14 items-center border-b border-border bg-card py-1 ${
+        user
+          ? "grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-1 px-2 sm:flex sm:flex-wrap sm:gap-x-4 sm:px-4"
+          : "flex flex-wrap gap-x-2 gap-y-1 px-3 sm:gap-x-4 sm:px-4"
+      }`}
+    >
+      <Link
+        href="/"
+        className={
+          user
+            ? "hidden min-h-touch items-center font-semibold sm:inline-flex"
+            : "inline-flex min-h-touch items-center font-semibold"
+        }
+      >
         BuilderQueue
       </Link>
       {user ? (
         <>
-          <nav className="flex gap-3 text-sm">
-            <details className="relative">
-              <summary className="cursor-pointer">Dashboard</summary>
-              <div className="absolute left-0 z-10 mt-2 grid w-44 gap-1 rounded-md border border-zinc-200 bg-white p-2 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-                <Link className="rounded px-2 py-1 hover:underline" href="/dashboard?account=all">
-                  All accounts
-                </Link>
-                {accounts?.data?.map((account) => (
-                  <Link
-                    key={account.id}
-                    className="break-words rounded px-2 py-1 hover:underline"
-                    href={`/dashboard?account=${account.id}`}
-                  >
-                    {account.nickname}
-                  </Link>
-                ))}
-                {accounts?.error && (
-                  <Link className="px-2 py-1 underline" href="/accounts">
-                    Open accounts
-                  </Link>
-                )}
-              </div>
-            </details>
-            <Link href="/accounts">Accounts</Link>
-            <Link href="/import">Import</Link>
-            <Link href="/settings">Settings</Link>
+          <nav aria-label="Main" className="flex flex-wrap gap-x-1 text-sm sm:gap-x-3">
+            <VillageNav accounts={accounts?.data ?? []} failed={Boolean(accounts?.error)} />
+            <Link className={`${navLink} hidden sm:inline-flex`} href="/accounts">
+              Accounts
+            </Link>
+            <Link className={`${navLink} inline-flex`} href="/import">
+              Import
+            </Link>
+            <Link className={`${navLink} inline-flex`} href="/settings">
+              Settings
+            </Link>
           </nav>
-          <form action="/auth/signout" method="post" className="ml-auto whitespace-nowrap">
+          <form action="/auth/signout" method="post" className="whitespace-nowrap sm:ml-auto">
             <button
               type="submit"
-              className="text-sm text-zinc-600 hover:underline dark:text-zinc-400"
+              className="min-h-touch min-w-touch text-sm text-muted-foreground hover:underline"
             >
               Sign out
             </button>
           </form>
         </>
       ) : (
-        <Link href="/login" className="ml-auto text-sm">
+        <Link href="/login" className="ml-auto inline-flex min-h-touch items-center text-sm">
           Sign in
         </Link>
       )}
+      <ThemeSwitch />
     </header>
   );
 }

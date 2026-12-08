@@ -22,7 +22,7 @@ const RPC_MESSAGES: Record<string, string> = {
   account_not_found: "That account no longer exists.",
 };
 
-const failed = (message: string): MutationResult => ({
+const failed = (message: string): Extract<MutationResult, { ok: false }> => ({
   ok: false,
   message: RPC_MESSAGES[message] ?? "Couldn't save. Please try again.",
 });
@@ -31,10 +31,10 @@ const failed = (message: string): MutationResult => ({
  * Queues an upgrade. Only the lane, item and level come from the caller: copies, cost, resource
  * and duration are re-derived from the account's stored export and static data.
  */
-export async function addQueueItem(
+export async function addQueueItemWithId(
   client: SupabaseClient<Database>,
   input: { laneId: string; itemId: number; targetLevel: number },
-): Promise<MutationResult> {
+): Promise<{ ok: true; id: string; warning?: string } | { ok: false; message: string }> {
   const { data: lane } = await client
     .from("lanes")
     .select("kind, accounts(raw_export)")
@@ -49,7 +49,7 @@ export async function addQueueItem(
   );
   if (!option) return { ok: false, message: "That upgrade isn't available on this lane." };
 
-  const { error } = await client.rpc("add_queue_item", {
+  const { data: id, error } = await client.rpc("add_queue_item", {
     p_lane_id: input.laneId,
     p_item_id: option.itemId,
     p_target_level: option.targetLevel,
@@ -58,7 +58,18 @@ export async function addQueueItem(
     p_duration_sec: option.durationSec,
     p_max_copies: option.copies,
   });
-  return error ? failed(error.message) : saved(client, { laneId: input.laneId });
+  if (error) return failed(error.message);
+  const warning = await refreshAfterSave(client, { laneId: input.laneId });
+  return warning ? { ok: true, id, warning } : { ok: true, id };
+}
+
+export async function addQueueItem(
+  client: SupabaseClient<Database>,
+  input: Parameters<typeof addQueueItemWithId>[1],
+): Promise<MutationResult> {
+  const result = await addQueueItemWithId(client, input);
+  if (!result.ok) return result;
+  return result.warning ? { ok: true, warning: result.warning } : { ok: true };
 }
 
 export async function reorderQueue(

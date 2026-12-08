@@ -28,6 +28,7 @@ export type Database = {
           bb_builder_count: number;
           builder_count: number;
           builder_count_manual: boolean;
+          coc_verified_at: string | null;
           created_at: string;
           id: string;
           last_export_at: string | null;
@@ -42,6 +43,7 @@ export type Database = {
           bb_builder_count?: number;
           builder_count: number;
           builder_count_manual?: boolean;
+          coc_verified_at?: string | null;
           created_at?: string;
           id?: string;
           last_export_at?: string | null;
@@ -55,6 +57,7 @@ export type Database = {
           bb_builder_count?: number;
           builder_count?: number;
           builder_count_manual?: boolean;
+          coc_verified_at?: string | null;
           created_at?: string;
           id?: string;
           last_export_at?: string | null;
@@ -65,6 +68,134 @@ export type Database = {
           user_id?: string;
         };
         Relationships: [];
+      };
+      blacksmith_plans: {
+        Row: {
+          account_id: string;
+          glowy: number | null;
+          priorities: NonNullable<Json>;
+          revision: number;
+          shiny: number | null;
+          starry: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          glowy?: number | null;
+          priorities?: NonNullable<Json>;
+          revision?: number;
+          shiny?: number | null;
+          starry?: number | null;
+        };
+        Update: {
+          account_id?: string;
+          glowy?: number | null;
+          priorities?: NonNullable<Json>;
+          revision?: number;
+          shiny?: number | null;
+          starry?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "blacksmith_plans_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: true;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      coc_profile_cache: {
+        Row: {
+          fetched_at: string | null;
+          profile: Json | null;
+          refresh_after: string;
+          tag: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fetched_at?: string | null;
+          profile?: Json | null;
+          refresh_after?: string;
+          tag: string;
+        };
+        Update: {
+          fetched_at?: string | null;
+          profile?: Json | null;
+          refresh_after?: string;
+          tag?: string;
+        };
+        Relationships: [];
+      };
+      coc_verify_limits: {
+        Row: {
+          attempts: number;
+          user_id: string;
+          window_started: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts: number;
+          user_id: string;
+          window_started: string;
+        };
+        Update: {
+          attempts?: number;
+          user_id?: string;
+          window_started?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "coc_verify_limits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
+      import_undo: {
+        Row: {
+          account_id: string;
+          after_state: NonNullable<Json>;
+          before_state: NonNullable<Json>;
+          expires_at: string;
+          id: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          account_id: string;
+          after_state: NonNullable<Json>;
+          before_state: NonNullable<Json>;
+          expires_at?: string;
+          id?: string;
+          user_id: string;
+        };
+        Update: {
+          account_id?: string;
+          after_state?: NonNullable<Json>;
+          before_state?: NonNullable<Json>;
+          expires_at?: string;
+          id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "import_undo_account_id_fkey";
+            columns: ["account_id"];
+            isOneToOne: false;
+            referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "import_undo_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
       };
       lanes: {
         Row: {
@@ -120,11 +251,11 @@ export type Database = {
       loot: {
         Row: {
           account_id: string;
-          dark: number;
+          dark: number | null;
           dark_rate: number;
-          elixir: number;
+          elixir: number | null;
           elixir_rate: number;
-          gold: number;
+          gold: number | null;
           gold_rate: number;
           storage_dark: number | null;
           storage_elixir: number | null;
@@ -134,11 +265,11 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           account_id: string;
-          dark?: number;
+          dark?: number | null;
           dark_rate?: number;
-          elixir?: number;
+          elixir?: number | null;
           elixir_rate?: number;
-          gold?: number;
+          gold?: number | null;
           gold_rate?: number;
           storage_dark?: number | null;
           storage_elixir?: number | null;
@@ -147,11 +278,11 @@ export type Database = {
         };
         Update: {
           account_id?: string;
-          dark?: number;
+          dark?: number | null;
           dark_rate?: number;
-          elixir?: number;
+          elixir?: number | null;
           elixir_rate?: number;
-          gold?: number;
+          gold?: number | null;
           gold_rate?: number;
           storage_dark?: number | null;
           storage_elixir?: number | null;
@@ -384,6 +515,67 @@ export type Database = {
           },
         ];
       };
+      telegram_import_attempts: {
+        Row: {
+          attempted_at: string;
+          chat_id: number;
+          message_id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempted_at?: string;
+          chat_id: number;
+          message_id: number;
+        };
+        Update: {
+          attempted_at?: string;
+          chat_id?: number;
+          message_id?: number;
+        };
+        Relationships: [];
+      };
+      telegram_import_messages: {
+        Row: {
+          chat_id: number;
+          expired_edit: boolean;
+          expires_at: string;
+          id: string;
+          message_id: number | null;
+          raw_text: string | null;
+          result: Json | null;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          chat_id: number;
+          expired_edit?: boolean;
+          expires_at?: string;
+          id?: string;
+          message_id?: number | null;
+          raw_text?: string | null;
+          result?: Json | null;
+          user_id: string;
+        };
+        Update: {
+          chat_id?: number;
+          expired_edit?: boolean;
+          expires_at?: string;
+          id?: string;
+          message_id?: number | null;
+          raw_text?: string | null;
+          result?: Json | null;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "telegram_import_messages_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -425,6 +617,8 @@ export type Database = {
         };
         Returns: Json;
       };
+      claim_coc_profile_refresh: { Args: { p_now: string; p_tag: string }; Returns: boolean };
+      claim_coc_verification: { Args: { p_user: string }; Returns: boolean };
       claim_telegram_reminder: {
         Args: { p_user?: string };
         Returns: {
@@ -453,6 +647,25 @@ export type Database = {
           isSetofReturn: true;
         };
       };
+      commit_village_import: {
+        Args: {
+          p_at: string;
+          p_chat: number;
+          p_confirmed: boolean;
+          p_count: number;
+          p_lanes: Json;
+          p_raw: Json;
+          p_reminders: Json;
+          p_revisions: Json;
+          p_settings: Json;
+          p_source: string;
+          p_started: string[];
+          p_tag: string;
+          p_th: number;
+          p_user: string;
+        };
+        Returns: Json;
+      };
       consume_telegram_link: { Args: { p_chat: number; p_token: string }; Returns: boolean };
       disconnect_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       issue_telegram_link: { Args: Record<PropertyKey, never>; Returns: string };
@@ -463,6 +676,7 @@ export type Database = {
         Args: { p_account_id: string; p_queue_item_id: string };
         Returns: boolean;
       };
+      read_coc_cached_profile: { Args: { p_tag: string }; Returns: Json };
       reconcile_import: {
         Args: {
           p_at: string;
@@ -489,6 +703,20 @@ export type Database = {
         Args: { p_lane: string; p_revision: number; p_rows: Json };
         Returns: boolean;
       };
+      reserve_telegram_import: {
+        Args: { p_chat: number; p_message: number; p_user: string };
+        Returns: string;
+      };
+      save_blacksmith_plan: {
+        Args: {
+          p_account_id: string;
+          p_balances: Json;
+          p_expected_export: string;
+          p_expected_revision: number;
+          p_priorities: Json;
+        };
+        Returns: number;
+      };
       set_builder_count: { Args: { p_account_id: string; p_count: number }; Returns: undefined };
       telegram_delivery_context: {
         Args: { p_id: string; p_token: string };
@@ -500,6 +728,11 @@ export type Database = {
         }[];
       };
       toggle_telegram_quiet: { Args: { p_chat: number }; Returns: boolean };
+      undo_village_import: {
+        Args: { p_chat: number; p_snapshot: string; p_user: string };
+        Returns: boolean;
+      };
+      village_import_state: { Args: { p_account: string }; Returns: Json };
     };
     Enums: {
       [_ in never]: never;

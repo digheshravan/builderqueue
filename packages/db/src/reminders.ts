@@ -4,6 +4,7 @@ import {
   reminderPayloadSchema,
   type LaneKind,
   type Resource,
+  type ReminderDraft,
 } from "@builderqueue/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
@@ -13,6 +14,18 @@ import { toIso } from "./importRows";
 
 type Client = SupabaseClient<Database>;
 export type ReminderScope = { laneId: string } | { accountId: string } | { userId: string };
+
+export function reminderRows(drafts: readonly ReminderDraft[]) {
+  return drafts.map((d) => ({
+    occurrence: d.occurrence,
+    type: d.type,
+    queue_item_id: d.queueItemId,
+    due_at: toIso(d.dueAt),
+    send_at: toIso(d.sendAt),
+    existing_only: d.existingOnly,
+    payload: reminderPayloadSchema.parse(d.payload),
+  }));
+}
 
 /** The revision and nested queue are read in one snapshot. Profile/queue mutations
  * bump that revision transactionally, so stale plans fail the compare-and-replace. */
@@ -66,15 +79,7 @@ async function refreshLane(client: Client, laneId: string, now: number) {
       .rpc("replace_lane_reminders", {
         p_lane: lane.id,
         p_revision: lane.reminder_revision,
-        p_rows: drafts.map((d) => ({
-          occurrence: d.occurrence,
-          type: d.type,
-          queue_item_id: d.queueItemId,
-          due_at: toIso(d.dueAt),
-          send_at: toIso(d.sendAt),
-          existing_only: d.existingOnly,
-          payload: reminderPayloadSchema.parse(d.payload),
-        })),
+        p_rows: reminderRows(drafts),
       })
       .throwOnError();
     if (applied) return;

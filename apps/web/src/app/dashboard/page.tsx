@@ -1,61 +1,71 @@
 import {
   dashboardStats,
-  forecast,
+  equipmentPlan,
   formatLocal,
+  MAX_QUEUE_PER_LANE,
+  scheduleLane,
   staleQueueIds,
   visibleLanes,
 } from "@builderqueue/core";
-import { loadAccountAvailability, loadAccountPlan, loadLoot } from "@builderqueue/db";
+import {
+  loadVillageAvailability,
+  loadAccountPlan,
+  loadLoot,
+  loadBlacksmithPlan,
+} from "@builderqueue/db";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { z } from "zod";
+import { buttonVariants } from "@/components/ui/button";
+import { PortalSkeleton, PortalState } from "@/components/ui/portal-state";
 import { requireUser } from "@/lib/auth";
 import { requestNow } from "@/lib/now";
 import { getSleepWindow, getTimezone } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
-import { AllAccounts } from "./all-accounts";
+import { AllVillages } from "./all-villages";
 import { HelpersStrip } from "./helpers-strip";
 import { LaneCard } from "./lane-card";
 import { LootForm } from "./loot-form";
-import { StatCards } from "./stat-cards";
+import { NextLanes } from "./next-lanes";
+import { villageStations } from "./station-model";
+import { VillageHeader } from "./village-header";
+import { VillageStations } from "./village-stations";
+import { heroArtworkByName, upgradeArtwork } from "./upgrade-art";
+
+export const metadata = { title: "Villages · BuilderQueue" };
 
 export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-4 px-4 py-6">
-      <h1 className="sr-only">Dashboard</h1>
-      <Suspense fallback={<p className="text-sm text-zinc-500">Loading lanes…</p>}>
+    <div className="mx-auto flex w-full max-w-7xl min-h-[75vh] flex-col gap-5 px-4 py-5 sm:gap-6 sm:px-6 sm:py-8">
+      <Suspense fallback={<PortalSkeleton page label="Loading villages" />}>
         <Dashboard searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
 
 async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
   const user = await requireUser();
-  const { account: wanted } = await searchParams;
+  const { account: wanted, base, queued } = await searchParams;
   const supabase = await createClient();
-  if (wanted === "all") {
+  if (!wanted || wanted === "all") {
     const [now, timezone] = await Promise.all([requestNow(), getTimezone()]);
-    const lanes = await loadAccountAvailability(supabase, user.id, now);
-    return <AllAccounts lanes={lanes} now={now} timezone={timezone} />;
+    const villages = await loadVillageAvailability(supabase, user.id, now);
+    return <AllVillages villages={villages} initialNow={now} timezone={timezone} />;
   }
 
-  const { data: accounts, error } = await supabase
-    .from("accounts")
-    .select("id, nickname, last_export_at")
-    .order("created_at");
-  if (error) throw new Error("Could not load accounts.", { cause: error });
-  const selected = accounts.find((a) => a.id === wanted) ?? accounts[0];
-  if (!selected) {
-    return (
-      <p className="text-sm">
-        No accounts yet.{" "}
-        <Link href="/import" className="underline">
-          Import your first export
-        </Link>
-        .
-      </p>
-    );
+  if (!z.uuid().safeParse(wanted).success || typeof wanted !== "string") {
+    return <VillageUnavailable />;
   }
+
+  const { data: selected, error } = await supabase
+    .from("accounts")
+    .select("id, nickname, last_export_at, coc_verified_at, th_level")
+    .eq("id", wanted)
+    .maybeSingle();
+  if (error) throw new Error("Could not load accounts.", { cause: error });
+  if (!selected) return <VillageUnavailable />;
 
   const [plan, sleep, now, loot] = await Promise.all([
     loadAccountPlan(supabase, selected.id),
@@ -63,19 +73,28 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     requestNow(),
     loadLoot(supabase, selected.id),
   ]);
-  if (!plan)
-    return (
-      <p className="text-sm">
-        That account is unavailable.{" "}
-        <Link href="/dashboard?account=all" className="underline">
-          See all accounts
-        </Link>
-        .
-      </p>
-    );
+  if (!plan) return <VillageUnavailable />;
 
-  const lanes = visibleLanes(plan.lanes, plan.account.builderCount, now);
-  const estimates = forecast(plan.lanes, loot, now);
+  const village = base === "builder" ? "builder" : "home";
+  const builderKind = village === "builder" ? "bb_builder" : "builder";
+  const hallLevel =
+    village === "builder"
+      ? (plan.parsed?.bhLevel ?? null)
+      : (plan.parsed?.thLevel ?? selected.th_level);
+  const exportedAt = selected.last_export_at ? Date.parse(selected.last_export_at) / 1000 : null;
+  const lanes = visibleLanes(plan.lanes, plan.account.builderCount, now).filter((lane) =>
+    village === "builder"
+      ? lane.kind === "bb_builder" &&
+        (hallLevel !== null || lane.finishAt !== null || lane.queue.length > 0)
+      : lane.kind !== "bb_builder",
+  );
+  const builders = lanes
+    .filter((lane) => lane.kind === builderKind)
+    .map((lane) => ({ lane, ...scheduleLane(lane, now) }));
+  const nextFreeAt = builders.length ? Math.min(...builders.map(({ freeAt }) => freeAt)) : null;
+  const nextPlannerLane = builders
+    .filter(({ lane }) => lane.queue.length < MAX_QUEUE_PER_LANE)
+    .sort((a, b) => a.endAt - b.endAt || a.lane.slot - b.lane.slot)[0]?.lane;
   const values = Object.fromEntries(
     Object.entries(loot?.balances ?? {}).flatMap(([resource, b]) => {
       const key = resource === "dark_elixir" ? "dark" : resource;
@@ -93,41 +112,128 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
       )
     : new Set<string>();
 
+  const stations = villageStations({ village, parsed: plan.parsed, lanes, loot, stale, now });
+  const savedEquipment = stations.some(({ id }) => id === "building-1000070")
+    ? await loadBlacksmithPlan(supabase, selected.id)
+    : null;
+  const equipment = savedEquipment ? equipmentPlan(plan.parsed, savedEquipment.priorities) : null;
+  const blacksmith =
+    equipment && savedEquipment
+      ? {
+          ...equipment,
+          revision: savedEquipment.revision,
+          balances: savedEquipment.balances,
+          heroArt: Object.fromEntries(
+            [...new Set(equipment.options.map(({ hero }) => hero))].map((hero) => [
+              hero,
+              heroArtworkByName(hero),
+            ]),
+          ),
+          art: Object.fromEntries(
+            equipment.options.map(({ id, current }) => [id, upgradeArtwork("home", id, current)]),
+          ),
+        }
+      : undefined;
+  const queuedLane = lanes.find((lane) => lane.queue.some((item) => item.id === queued));
+  const queueAndHelpers = (
+    <>
+      {village === "home" && (
+        <HelpersStrip helpers={plan.parsed?.helpers ?? []} now={now} timezone={sleep.timeZone} />
+      )}
+      <NextLanes lanes={lanes} now={now} timezone={sleep.timeZone} />
+      <section
+        id="upgrade-queue"
+        aria-labelledby="upgrade-queue-title"
+        className="scroll-mt-4 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="upgrade-queue-title" className="text-2xl font-semibold tracking-tight">
+              Upgrade queue
+            </h2>
+            <p className="text-sm text-muted-foreground">Next 14 days · center mark at day 7</p>
+          </div>
+          {nextPlannerLane && (
+            <Link
+              href={`/dashboard/queue?lane=${nextPlannerLane.id}`}
+              prefetch={false}
+              scroll={false}
+              className={buttonVariants({ size: "touch" })}
+            >
+              <Plus aria-hidden /> Plan upgrade
+            </Link>
+          )}
+        </div>
+        {village === "home" && (
+          <LootForm
+            accountId={selected.id}
+            values={values}
+            updated={loot ? formatLocal(loot.updatedAt, sleep.timeZone) : null}
+          />
+        )}
+        {lanes.length === 0 ? (
+          <PortalState title="No upgrade lanes yet">
+            <Link href="/import" className={buttonVariants({ variant: "link", size: "touch" })}>
+              Import a village export
+            </Link>
+          </PortalState>
+        ) : (
+          <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {lanes.map((lane) => (
+              <LaneCard
+                key={lane.id}
+                lane={lane}
+                stale={stale}
+                loot={loot}
+                accountId={selected.id}
+                openQueueId={typeof queued === "string" ? queued : undefined}
+                sleep={sleep}
+                now={now}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+
   return (
     <>
-      <h2 className="text-2xl font-semibold">{selected.nickname}</h2>
-      <p className="text-xs text-zinc-500">
-        {selected.last_export_at
-          ? `Export from ${formatLocal(Date.parse(selected.last_export_at) / 1000, sleep.timeZone)}. `
-          : ""}
-        <Link href="/import" className="underline">
-          Import a newer one
-        </Link>
-      </p>
-      <LootForm
-        accountId={selected.id}
-        values={values}
-        updated={loot ? formatLocal(loot.updatedAt, sleep.timeZone) : null}
+      <VillageHeader
+        id={selected.id}
+        nickname={selected.nickname}
+        tag={plan.account.tag}
+        verified={Boolean(selected.coc_verified_at)}
+        exportedAt={exportedAt}
+        timezone={sleep.timeZone}
+        village={village}
+        level={hallLevel}
+        nextFreeAt={nextFreeAt}
+        now={now}
+        stats={dashboardStats(lanes, now)}
       />
-      {plan.parsed && (
-        <HelpersStrip helpers={plan.parsed.helpers} now={now} timezone={sleep.timeZone} />
-      )}
-      <StatCards stats={dashboardStats(lanes, now)} now={now} />
-      <p className="text-xs text-zinc-500">
-        Each timeline covers the next 14 days; the middle mark is day 7.
-      </p>
-      <ul className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
-        {lanes.map((lane) => (
-          <LaneCard
-            key={lane.id}
-            lane={lane}
-            stale={stale}
-            estimates={estimates}
-            sleep={sleep}
-            now={now}
-          />
-        ))}
-      </ul>
+
+      <VillageStations
+        key={`${selected.id}:${village}:${queuedLane?.id ?? ""}`}
+        initialLaneId={queuedLane?.id}
+        stations={stations}
+        now={now}
+        timeZone={sleep.timeZone}
+        accountId={selected.id}
+        blacksmith={blacksmith}
+      >
+        {queueAndHelpers}
+      </VillageStations>
     </>
+  );
+}
+
+function VillageUnavailable() {
+  return (
+    <PortalState title="Village unavailable" heading="h1">
+      <Link href="/dashboard" className={buttonVariants({ variant: "link", size: "touch" })}>
+        See all villages
+      </Link>
+    </PortalState>
   );
 }

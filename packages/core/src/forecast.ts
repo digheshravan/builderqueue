@@ -4,7 +4,7 @@ export const lootResources = ["gold", "elixir", "dark_elixir"] as const;
 export type LootResource = (typeof lootResources)[number];
 export type LootSnapshot = {
   updatedAt: number;
-  balances: Record<LootResource, { amount: number; rate: number; capacity: number | null }>;
+  balances: Record<LootResource, { amount: number | null; rate: number; capacity: number | null }>;
 };
 
 export interface LootEstimate {
@@ -34,7 +34,7 @@ export function forecast(lanes: readonly PlanLane[], loot: LootSnapshot | null, 
   for (const {item,startAt} of events) {
     const resource = item.resource as LootResource;
     const balance = loot.balances[resource];
-    if (!balance) continue;
+    if (!balance || balance.amount === null) continue;
     const days = Math.max(0,startAt-loot.updatedAt)/DAY_SEC;
     const earlier = spent.get(resource) ?? 0;
     const projected = Math.max(0,Math.floor(Math.min(balance.capacity ?? Infinity,balance.amount + balance.rate*days-earlier)));

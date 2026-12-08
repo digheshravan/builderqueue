@@ -2,13 +2,18 @@
 
 import { MAX_EXPORT_BYTES, formatLocal } from "@builderqueue/core";
 import Link from "next/link";
-import { useActionState, useState, type ChangeEvent } from "react";
+import { useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/form-styles";
+import { VerifyVillage } from "@/components/verify-village";
+import { useOnline } from "@/lib/use-online";
 import { importAction, type ImportState } from "./actions";
 
 const initial: ImportState = { status: "idle" };
 
 export function ImportForm({ timezone }: { timezone: string }) {
   const [state, action, pending] = useActionState(importAction, initial);
+  const online = useOnline();
   const [text, setText] = useState("");
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -29,18 +34,28 @@ export function ImportForm({ timezone }: { timezone: string }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <form action={action} className="flex flex-col gap-3">
+      <form
+        action={action}
+        className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
+      >
+        <div>
+          <h2 className="text-lg font-semibold">From your game</h2>
+          <p id="export-help" className="mt-1 text-sm text-muted-foreground">
+            In Clash of Clans, open Settings → More Settings → Data Export → Copy.
+          </p>
+        </div>
         <label htmlFor="export" className="text-sm font-medium">
-          Paste the export (Settings → More Settings → Data Export → Copy)
+          Paste the export
         </label>
         <textarea
           id="export"
           name="export"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          aria-describedby="export-help"
           rows={8}
           spellCheck={false}
-          className="rounded-md border border-zinc-300 bg-transparent p-3 font-mono text-xs dark:border-zinc-700"
+          className={`${fieldClass} w-full resize-y font-mono sm:text-sm`}
           placeholder='{"tag":"#…","timestamp":…}'
         />
         <div className="flex flex-wrap items-center gap-3">
@@ -50,32 +65,30 @@ export function ImportForm({ timezone }: { timezone: string }) {
               type="file"
               accept=".json,.txt,application/json,text/plain"
               onChange={onFile}
-              className="text-sm"
+              className="min-h-touch max-w-full cursor-pointer text-sm file:mr-2 file:min-h-touch file:cursor-pointer file:rounded-lg file:border-0 file:bg-muted file:px-3 file:font-medium file:text-foreground"
             />
           </label>
-          <button
+          <Button
             type="submit"
-            disabled={pending || text.trim() === ""}
-            className="ml-auto rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+            size="touch"
+            disabled={pending || !online || text.trim() === ""}
+            className="sm:ml-auto"
           >
             {pending ? "Importing…" : "Import"}
-          </button>
+          </Button>
         </div>
         {fileError && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-destructive">
             {fileError}
           </p>
         )}
       </form>
 
       {state.status === "error" && (
-        <div
-          role="alert"
-          className="rounded-md border border-red-300 p-3 text-sm dark:border-red-800"
-        >
-          <p className="font-medium text-red-700 dark:text-red-400">{state.message}</p>
+        <div role="alert" className="rounded-xl border border-destructive/50 bg-card p-3 text-sm">
+          <p className="font-medium text-destructive">{state.message}</p>
           {state.issues.length > 0 && (
-            <ul className="mt-2 list-disc pl-5 font-mono text-xs">
+            <ul className="mt-2 list-disc pl-5 font-mono text-xs [overflow-wrap:anywhere]">
               {state.issues.map((issue) => (
                 <li key={issue}>{issue}</li>
               ))}
@@ -96,27 +109,36 @@ function ImportResult({
   state: Extract<ImportState, { status: "ok" }>;
   timezone: string;
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, [state]);
   const s = state.summary;
   const when = (t: number | null) => (t === null ? "idle" : formatLocal(t, timezone));
   return (
-    <section className="rounded-md border border-zinc-200 p-4 dark:border-zinc-800">
-      <h2 className="font-semibold">{state.created ? "Account added" : "Account updated"}</h2>
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-zinc-500">Player tag</dt>
+    <section
+      aria-labelledby="import-result"
+      className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5"
+    >
+      <h2 id="import-result" ref={heading} tabIndex={-1} className="font-semibold">
+        {state.created ? "Account added" : "Account updated"}
+      </h2>
+      <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Player tag</dt>
         <dd>{s.tag}</dd>
-        <dt className="text-zinc-500">Town Hall</dt>
+        <dt className="text-muted-foreground">Town Hall</dt>
         <dd>{s.thLevel ?? "unknown"}</dd>
-        <dt className="text-zinc-500">Exported</dt>
+        <dt className="text-muted-foreground">Exported</dt>
         <dd>{formatLocal(s.exportedAt, timezone)}</dd>
-        <dt className="text-zinc-500">Builders busy</dt>
+        <dt className="text-muted-foreground">Builders busy</dt>
         <dd>
           {s.busyBuilders} of {s.totalBuilders}
         </dd>
-        <dt className="text-zinc-500">Laboratory</dt>
+        <dt className="text-muted-foreground">Laboratory</dt>
         <dd>{when(s.lab.finishAt)}</dd>
-        <dt className="text-zinc-500">Pet House</dt>
+        <dt className="text-muted-foreground">Pet House</dt>
         <dd>{when(s.pet.finishAt)}</dd>
-        <dt className="text-zinc-500">Builder Base</dt>
+        <dt className="text-muted-foreground">Builder Base</dt>
         <dd>
           {s.builderBase.busy} of {s.builderBase.total} busy
         </dd>
@@ -139,10 +161,15 @@ function ImportResult({
       )}
       <Link
         href={`/dashboard?account=${state.accountId}`}
-        className="mt-4 inline-block text-sm underline"
+        className={buttonVariants({ size: "touch", className: "mt-4" })}
       >
-        Go to the dashboard
+        Open village
       </Link>
+      {state.created && (
+        <div className="mt-4">
+          <VerifyVillage key={s.tag} tag={s.tag} />
+        </div>
+      )}
     </section>
   );
 }

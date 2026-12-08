@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /accounts
+Disallow: /api/
+Disallow: /auth/
+Disallow: /dashboard
+Disallow: /import
+Disallow: /settings

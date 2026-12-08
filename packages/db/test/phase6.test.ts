@@ -113,6 +113,11 @@ test.skipIf(!env)(
       })
       .throwOnError();
     await saveLoot(c, { account_id: accountId, gold: 0, gold_rate: 4, storage_gold: 80 });
+    expect((await loadLoot(c, accountId))?.balances).toMatchObject({
+      gold: { amount: 0, rate: 4 },
+      elixir: { amount: null },
+      dark_elixir: { amount: null },
+    });
     await saveLoot(c, { account_id: accountId, gold: 5, elixir: 0, dark: 0 });
     expect((await loadLoot(c, accountId))?.balances.gold).toEqual({
       amount: 5,

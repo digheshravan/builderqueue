@@ -33,6 +33,6 @@ export async function renameAccount(_prev: RenameState, formData: FormData): Pro
     .select("id");
   if (error || !data?.length) return { status: "error", message: "Couldn't rename that account." };
 
-  revalidatePath("/accounts");
+  revalidatePath("/", "layout");
   return { status: "ok", message: "Saved." };
 }

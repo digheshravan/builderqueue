@@ -43,6 +43,7 @@ export const builderCountSchema = z.object({
 export const addSchema = z.object({
   accountId: z.uuid(),
   laneId: z.uuid(),
+  base: z.enum(["home", "builder"]).optional(),
   itemId: whole(1, 2_000_000_000, "Item"),
   targetLevel: whole(1, 1000, "Level"),
 });

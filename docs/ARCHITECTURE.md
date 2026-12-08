@@ -120,6 +120,10 @@ For each old lane with a current item, look for a new running item with the same
 - Return a `diff` for the UI: `completed[]`, `started[]`, `boosted[]`, `newUnplanned[]`.
 - Property test: reconciling an export with itself is a no-op.
 
+Web and Telegram use the shared import service to validate the export and precompute the reconciled lane, queue and reminder plan. The commit RPC checks ownership, the Telegram link when applicable, the export timestamp, current settings and lane revisions under lock. It writes the account, queue, reminders and Undo snapshot in one transaction. Pending warnings and free alerts for obsolete occurrences are cancelled in that same transaction. It returns a retryable busy response while a reminder lease is active.
+
+Undo compares the current account with the committed after-state before restoring account import metadata and prior lane, queue and reminder rows. Lane revisions remain monotonic to reject stale writes. The worker purges ten-minute snapshots and confirmation payloads. Telegram receipts keep compact change details for the Details button.
+
 ### Sleep-aware planning (F5)
 ```
 free reminder at t:

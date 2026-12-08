@@ -2,6 +2,7 @@ import { formatLocal, parseLootAmount } from "@builderqueue/core";
 import { refreshAfterSave, saveLoot } from "@builderqueue/db";
 import { Bot, type Context } from "grammy";
 import { editReceipt, type Client } from "./scheduler";
+import { registerTelegramImports } from "./telegram-imports";
 import { laneName } from "./messages";
 
 async function replyLines(ctx: Context, lines: string[]) {
@@ -16,12 +17,13 @@ async function replyLines(ctx: Context, lines: string[]) {
   await ctx.reply(chunk || "No accounts yet. Import an export on the website.");
 }
 
-export function createBot(token: string, client: Client) {
+export function createBot(token: string, client: Client, site = "https://builderqueue.example") {
   const bot = new Bot(token, { client: { timeoutSeconds: 40 } });
   bot.use(async (ctx, next) => {
     if (ctx.chat?.type === "private" && ctx.chat.id === ctx.from?.id) await next();
   });
   const linkHint = "Link Telegram from Settings on the BuilderQueue website.";
+  registerTelegramImports(bot, client, token, site);
   bot.command("start", async (ctx) => {
     const code = ctx.match.trim();
     if (/^[a-f0-9]{32}$/.test(code)) {
@@ -85,21 +87,28 @@ export function createBot(token: string, client: Client) {
     if (command === "/loot") {
       const args = ctx.message.text.trim().split(/\s+/).slice(1);
       const tag = args[0]?.startsWith("#") ? args.shift()!.toUpperCase() : undefined;
-      const [gold,elixir,dark] = args.map(parseLootAmount);
-      if (args.length!==3 || gold==null || elixir==null || dark==null) {
+      const [gold, elixir, dark] = args.map(parseLootAmount);
+      if (args.length !== 3 || gold == null || elixir == null || dark == null) {
         await ctx.reply("Use /loot 14.2M 9.1M 210k or /loot #TAG 14.2M 9.1M 210k.");
         return;
       }
-      let accounts = client.from("accounts").select("id,tag").eq("user_id",p.user_id).order("tag");
-      if (tag) accounts=accounts.eq("tag",tag);
-      const {data}=await accounts.throwOnError();
-      if (data.length!==1) {
-        await replyLines(ctx,data.length ? ["Choose an account with /loot #TAG …", ...data.map(a=>a.tag)] : ["No matching account. See /accounts."]);
+      let accounts = client.from("accounts").select("id,tag").eq("user_id", p.user_id).order("tag");
+      if (tag) accounts = accounts.eq("tag", tag);
+      const { data } = await accounts.throwOnError();
+      if (data.length !== 1) {
+        await replyLines(
+          ctx,
+          data.length
+            ? ["Choose an account with /loot #TAG …", ...data.map((a) => a.tag)]
+            : ["No matching account. See /accounts."],
+        );
         return;
       }
-      const accountId=data[0]!.id;
-      await saveLoot(client,{account_id:accountId,gold,elixir,dark});
-      await ctx.reply(await refreshAfterSave(client,{accountId}) ?? `Loot saved for ${data[0]!.tag}.`);
+      const accountId = data[0]!.id;
+      await saveLoot(client, { account_id: accountId, gold, elixir, dark });
+      await ctx.reply(
+        (await refreshAfterSave(client, { accountId })) ?? `Loot saved for ${data[0]!.tag}.`,
+      );
       return;
     }
     if (command === "/quiet") {

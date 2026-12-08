@@ -6,7 +6,7 @@ export default function QueueNotFound() {
       <h1 className="text-xl font-semibold">Lane unavailable</h1>
       <p className="text-sm">Choose a lane from your dashboard to open its queue.</p>
       <Link href="/dashboard?account=all" className="text-sm underline">
-        See all accounts
+        See all villages
       </Link>
     </section>
   );

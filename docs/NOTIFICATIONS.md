@@ -20,6 +20,14 @@ Rules:
 - Plain text with light Markdown. Numbers compact (21.5M, 980k). Times in the user's timezone, as `Mon 14 Dec, 08:49`.
 - Prefix with the account nickname when the user has more than one account.
 
+## Import a village from Telegram
+
+Link your private chat in Settings. Copy the village export in Clash and paste it into the bot, or send a UTF-8 `.txt` or `.json` file up to 1 MB. Android users can paste the export into a text editor, save it as `village.txt`, and send it with **paperclip → File**. Use the document when your Telegram client refuses a long paste or changes its boundaries.
+
+The bot collects split messages for 20 seconds after the last chunk. Send the export on its own. Recognized bot commands can still run during a paste. Unrelated plain text can make the export unreadable, since Telegram supplies no export identifier with each piece. The bot asks you before adding a new village. It accepts ten complete attempts per linked chat in a rolling hour.
+
+After import, **Details** expands the change summary, and **Open site** opens that village. **Undo** can restore the prior import for ten minutes. It becomes unavailable if subsequent changes or deliveries would make restoration unsafe. The worker removes expired Undo buttons during its regular cleanup cycle.
+
 ## Templates
 
 **warn** (24h before)

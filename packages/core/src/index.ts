@@ -35,3 +35,6 @@ export { keepSlots, type SlotLane } from "./reconcile";
 export * from "./reminders";
 export * from "./forecast";
 export { reconcile, type ImportDiff } from "./reconcile";
+export * from "./coc-profile";
+
+export * from "./equipment";

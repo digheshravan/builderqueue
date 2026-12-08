@@ -1,7 +1,5 @@
-import type { LootEstimate } from "@builderqueue/core";
+import type { LootResource, LootSnapshot } from "@builderqueue/core";
 import {
-  formatCompact,
-  formatDuration,
   formatLocal,
   isInWindow,
   MAX_QUEUE_PER_LANE,
@@ -11,20 +9,23 @@ import {
 } from "@builderqueue/core";
 import type { StoredPlanLane } from "@builderqueue/db";
 import Link from "next/link";
+import { SelectTimelineLane } from "@/components/island/selection";
 import { TimeLeft } from "@/components/time-left";
-import { laneLabel, RESOURCE_LABEL } from "@/lib/labels";
+import { laneLabel } from "@/lib/labels";
 import { QueueList, type QueueRow } from "./queue-list";
 import { Timeline, type Bar } from "./timeline";
 
 interface Props {
   lane: StoredPlanLane;
-  estimates: ReadonlyMap<string,LootEstimate>;
+  loot: LootSnapshot | null;
+  accountId: string;
+  openQueueId?: string;
   stale: Set<string>;
   sleep: DailyWindow;
   now: number;
 }
 
-export function LaneCard({ lane, stale, estimates, sleep, now }: Props) {
+export function LaneCard({ lane, stale, loot, accountId, openQueueId, sleep, now }: Props) {
   const { idle, freeAt, segments } = scheduleLane(lane, now);
   const label = laneLabel(lane.kind, lane.slot);
   const current = !idle && lane.currentItemId !== null ? lane.currentItemId : null;
@@ -34,10 +35,11 @@ export function LaneCard({ lane, stale, estimates, sleep, now }: Props) {
   const rows: QueueRow[] = segments.map(({ item, endAt }) => ({
     id: item.id,
     title: `${staticData.nameOf(item.itemId).name} → L${item.targetLevel}`,
-    detail: `${formatCompact(item.cost)} ${RESOURCE_LABEL[item.resource]} · ${formatDuration(item.durationSec)}`,
     finish: formatLocal(endAt, sleep.timeZone),
     asleep: isInWindow(endAt, sleep),
-    estimate: estimates.get(item.id),
+    resource: item.resource,
+    balance: loot?.balances[item.resource as LootResource]?.amount ?? null,
+    openLoot: item.id === openQueueId,
     stale: stale.has(item.id),
     cost: item.cost,
     durationSec: item.durationSec,
@@ -57,16 +59,16 @@ export function LaneCard({ lane, stale, estimates, sleep, now }: Props) {
 
   return (
     <li
-      className={`flex flex-col gap-2 rounded-lg border p-3 ${
-        idle
-          ? "border-amber-400 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30"
-          : "border-zinc-200 dark:border-zinc-800"
+      id={`lane-${lane.id}`}
+      tabIndex={-1}
+      className={`flex min-w-0 scroll-mt-4 flex-col gap-3 rounded-xl border p-3 target:border-ring target:ring-1 target:ring-ring has-[[aria-pressed=true]]:border-ring has-[[aria-pressed=true]]:ring-1 has-[[aria-pressed=true]]:ring-ring sm:p-4 ${
+        idle ? "border-ring/40 bg-accent" : "border-border bg-card"
       }`}
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="font-semibold">{label}</h2>
+        <SelectTimelineLane id={lane.id} label={label} />
         {idle ? (
-          <p className="text-sm font-medium text-amber-700 dark:text-amber-400">
+          <p className="text-sm font-medium text-primary">
             {lane.kind === "builder" || lane.kind === "bb_builder" ? "Builder" : label} free now
           </p>
         ) : (
@@ -85,11 +87,13 @@ export function LaneCard({ lane, stale, estimates, sleep, now }: Props) {
         </p>
       )}
       <Timeline bars={bars} now={now} />
-      {rows.length > 0 && <QueueList laneId={lane.id} rows={rows} />}
+      {rows.length > 0 && <QueueList accountId={accountId} laneId={lane.id} rows={rows} />}
       {rows.length < MAX_QUEUE_PER_LANE && (
         <Link
           href={`/dashboard/queue?lane=${lane.id}`}
-          className="self-start rounded-md border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700"
+          prefetch={false}
+          scroll={false}
+          className="inline-flex min-h-11 items-center self-start rounded-lg border border-zinc-300 px-3 text-sm font-medium hover:border-ring focus-visible:outline-2 focus-visible:outline-ring dark:border-zinc-700"
         >
           Queue next
         </Link>

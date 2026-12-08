@@ -10,9 +10,10 @@ export {
   type ImportSummary,
   type LaneRow,
 } from "./importRows";
-export { importExport, type ImportResult } from "./importExport";
+export { createImportService, importExport, type ImportResult } from "./importExport";
 export {
   addQueueItem,
+  addQueueItemWithId,
   reorderQueue,
   removeQueueItem,
   overrideQueueItem,
@@ -22,4 +23,6 @@ export {
 export { loadAccountPlan, type AccountPlan, type StoredPlanLane, type QueuedItem } from "./plan";
 export { regenerateReminders, refreshAfterSave } from "./reminders";
 export { loadLoot, saveLoot } from "./loot";
-export { loadAccountAvailability } from "./availability";
+export { loadAccountAvailability, loadVillageAvailability } from "./availability";
+
+export * from "./blacksmith";

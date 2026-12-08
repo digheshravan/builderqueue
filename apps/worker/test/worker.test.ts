@@ -1,10 +1,12 @@
 import { randomInt } from "node:crypto";
-import { beforeEach, afterEach, describe, expect, test } from "vitest";
+import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
 import type { Update, BotFullInfo } from "grammy/types";
 import { regenerateReminders, saveLoot } from "@builderqueue/db";
 import { adminClient, localSupabase, testUser } from "../../../packages/db/test/supabase";
+import { fixtureText } from "../../../packages/db/test/fixture";
 import { createBot } from "../src/bot";
 import { deliver, repairDirtyLanes, editReceipt } from "../src/scheduler";
+import { expireTelegramImports } from "../src/telegram-imports";
 import { renderReminder } from "../src/messages";
 
 const env = localSupabase();
@@ -60,7 +62,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
         id: callback,
         chat_instance: "test",
         from: { id: who, is_bot: false, first_name: "Tester" },
-        data: action + ":" + reminder,
+        data: action.includes(":") ? action : action + ":" + reminder,
         message: {
           message_id: msg,
           date: 1,
@@ -90,7 +92,13 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
       if (failSend && method === "sendMessage") throw Error("simulated network interruption");
       if (failEdit && method === "editMessageText") throw Error("simulated edit failure");
       if (method === "sendMessage" && onSend) await onSend();
-      return { ok: true, result: method === "sendMessage" ? { message_id: ++seq } : true } as never;
+      const result =
+        method === "sendMessage"
+          ? { message_id: ++seq }
+          : method === "getFile"
+            ? { file_path: "documents/village.json" }
+            : true;
+      return { ok: true, result } as never;
     });
     const c = owner.client;
     const { data: a } = await c
@@ -153,6 +161,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     ).data.id;
   });
   afterEach(async () => {
+    vi.restoreAllMocks();
     for (const u of [owner, stranger])
       if (u) expect((await admin.auth.admin.deleteUser(u.id)).error).toBeNull();
   });
@@ -213,6 +222,145 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     const { data: code } = await stranger.client.rpc("issue_telegram_link").throwOnError();
     await command("/start " + code, chat + 1);
   }
+
+  test("document imports require a linked chat, prompt for a new account and support Undo", async () => {
+    let raw = JSON.stringify({
+      ...JSON.parse(fixtureText),
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+    const fetchReal = globalThis.fetch;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input, opts) =>
+      String(input).startsWith("https://api.telegram.org/file/")
+        ? Promise.resolve(new Response(raw))
+        : fetchReal(input, opts),
+    );
+    const document = () =>
+      bot.handleUpdate({
+        update_id: ++seq,
+        message: {
+          message_id: seq,
+          date: 1,
+          from: { id: chat, is_bot: false, first_name: "Tester" },
+          chat: { id: chat, type: "private", first_name: "Tester" },
+          document: {
+            file_id: "test",
+            file_unique_id: "test",
+            file_name: "village.json",
+            file_size: raw.length,
+          },
+        },
+      } as Update);
+    await document();
+    expect(calls.at(-1)?.payload.text).toContain("Link Telegram");
+    await link();
+    await document();
+    const prompt = calls.at(-1)?.payload;
+    const buttons = (prompt?.reply_markup as { inline_keyboard: { callback_data: string }[][] })
+      .inline_keyboard;
+    expect(prompt?.text).toMatch(/New village #.*Add it/);
+    await press(buttons[0]![0]!.callback_data, seq);
+    const receipt = calls.at(-1)?.payload;
+    const keys = (receipt?.reply_markup as { inline_keyboard: { callback_data: string }[][] })
+      .inline_keyboard;
+    expect(receipt?.text).toContain("Next builder free");
+    const receiptMessage = seq;
+    await document();
+    expect(calls.at(-1)?.payload.text).toBe("Already up to date.");
+    raw = JSON.stringify({ ...JSON.parse(raw), timestamp: JSON.parse(raw).timestamp - 1 });
+    await document();
+    expect(calls.at(-1)?.payload.text).toContain("This export is older than your last one");
+    await press(keys[0]![0]!.callback_data, receiptMessage);
+    expect(calls.at(-1)?.method).toBe("editMessageText");
+    await press(keys[0]![1]!.callback_data, receiptMessage);
+    expect(calls.at(-1)?.payload.text).toContain("Import undone");
+    const { data } = await owner.client.from("accounts").select("tag").throwOnError();
+    expect(data.map((a) => a.tag).sort()).toEqual(["#AAA", "#BBB"]);
+  });
+
+  test("a pasted export ignores an unrelated command between chunks", async () => {
+    await link();
+    const raw = JSON.stringify({
+      ...JSON.parse(fixtureText),
+      tag: "#AAA",
+      timestamp: Math.floor(Date.now() / 1000),
+    });
+    const chunks = raw.match(/[\s\S]{1,4096}/g)!;
+    const sendText = (text: string) =>
+      bot.handleUpdate({
+        update_id: ++seq,
+        message: {
+          message_id: seq,
+          date: 1,
+          text,
+          from: { id: chat, is_bot: false, first_name: "Tester" },
+          chat: { id: chat, type: "private", first_name: "Tester" },
+        },
+      } as Update);
+    await sendText(chunks[0]!);
+    await command("/accounts");
+    expect(calls.at(-1)?.payload.text).toContain("Main (#AAA)");
+    for (const chunk of chunks.slice(1)) await sendText(chunk);
+    expect(calls.at(-1)?.payload.text).toContain("Next builder free");
+  });
+
+  test("expiration purges the snapshot and edits the reply to remove Undo", async () => {
+    await link();
+    const raw = JSON.stringify({ tag: "#AAA", timestamp: Math.floor(Date.now() / 1000) });
+    await bot.handleUpdate({
+      update_id: ++seq,
+      message: {
+        message_id: seq,
+        date: 1,
+        text: raw,
+        from: { id: chat, is_bot: false, first_name: "Tester" },
+        chat: { id: chat, type: "private", first_name: "Tester" },
+      },
+    } as Update);
+    const { data: row } = await admin
+      .from("telegram_import_messages")
+      .select("id,result")
+      .eq("user_id", owner.id)
+      .single()
+      .throwOnError();
+    const result = row.result as { snapshotId: string };
+    await admin
+      .from("import_undo")
+      .update({ expires_at: "2000-01-01" })
+      .eq("id", result.snapshotId)
+      .throwOnError();
+    await admin
+      .from("telegram_import_messages")
+      .update({ expires_at: "2000-01-01" })
+      .eq("id", row.id)
+      .throwOnError();
+    await expireTelegramImports(admin, bot.api, site);
+    const edit = calls.find((call) => call.method === "editMessageReplyMarkup");
+    expect(JSON.stringify(edit?.payload.reply_markup)).toContain("Details");
+    expect(JSON.stringify(edit?.payload.reply_markup)).not.toContain("Undo");
+    const { data: snapshots } = await admin
+      .from("import_undo")
+      .select("id")
+      .eq("id", result.snapshotId)
+      .throwOnError();
+    expect(snapshots).toEqual([]);
+  });
+
+  test("Telegram import rate limiting is atomic and counts an update only once", async () => {
+    await link();
+    const rate = (message: number) =>
+      admin
+        .rpc("reserve_telegram_import", {
+          p_user: owner.id,
+          p_chat: chat,
+          p_message: message,
+        })
+        .throwOnError();
+    expect((await rate(1)).data).toBe("accepted");
+    expect((await rate(1)).data).toBe("duplicate");
+    const attempts = await Promise.all(Array.from({ length: 10 }, (_, i) => rate(i + 2)));
+    expect(attempts.filter((x) => x.data === "accepted")).toHaveLength(9);
+    expect(attempts.filter((x) => x.data === "limit")).toHaveLength(1);
+  });
 
   test("commands scope accounts, show timers and pause delivery", async () => {
     await link();

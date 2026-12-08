@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node --import tsx src/index.ts",
+    "coc": "node --import tsx src/coc-gateway-entry.ts",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint src test"
   },
