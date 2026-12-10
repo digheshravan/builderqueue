@@ -20,6 +20,8 @@ export function laneName(kind: string, slot: number, item: number | null) {
       return `Builder ${slot}`;
     case "bb_builder":
       return `Builder Base ${slot}`;
+    case "bb_lab":
+      return "Star Laboratory";
     case "lab":
       return "Laboratory";
     case "pet":

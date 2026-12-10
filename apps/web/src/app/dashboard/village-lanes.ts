@@ -18,9 +18,9 @@ export function villageLanes(
       : (plan.parsed?.thLevel ?? storedThLevel);
   const lanes = visibleLanes(plan.lanes, plan.account.builderCount, now).filter((lane) =>
     village === "builder"
-      ? lane.kind === "bb_builder" &&
+      ? (lane.kind === "bb_builder" || lane.kind === "bb_lab") &&
         (hallLevel !== null || lane.finishAt !== null || lane.queue.length > 0)
-      : lane.kind !== "bb_builder",
+      : lane.kind !== "bb_builder" && lane.kind !== "bb_lab",
   );
   const groups = groupDashboardQueue(village, lanes, plan.parsed);
   const queueLanes = [...groups.builders, ...groups.specialists];

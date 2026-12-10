@@ -10,6 +10,7 @@ const groups = [
   { kind: "lab", title: "Laboratory", Icon: FlaskConical },
   { kind: "pet", title: "Pet House", Icon: PawPrint },
   { kind: "bb_builder", title: "Builder Base", Icon: Pickaxe },
+  { kind: "bb_lab", title: "Star Laboratory", Icon: FlaskConical },
 ] satisfies { kind: LaneKind; title: string; Icon: typeof Hammer }[];
 
 export function NextLanes({

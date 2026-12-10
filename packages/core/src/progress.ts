@@ -1,5 +1,5 @@
 import { equipmentLevels } from "./equipment";
-import { GATE_BUILDING_IDS, type StaticData } from "./staticData";
+import { GATE_BUILDING_IDS, STAR_LABORATORY_ID, type StaticData } from "./staticData";
 import type { Resource, StaticItem, StaticLevel } from "./static/types";
 import type { ItemInstance, ParsedExport, RunningJob, Village } from "./types";
 
@@ -135,7 +135,6 @@ const BUILDER_EXPORT_SECTION: Record<string, ProgressSectionKey> = {
   units2: "troops",
   heroes2: "heroes",
 };
-const STAR_LABORATORY_ID = 1000046;
 
 function sectionFor(inst: ItemInstance, item: StaticItem | undefined): ProgressSectionKey | null {
   if (inst.itemId === CRAFTING_STATION_ID) return null;
@@ -194,25 +193,6 @@ export function villageProgress(
     }
   }
   const blacksmithCap = gates.blacksmith ?? 0;
-
-  // Builder Base troops and heroes share one level scale (troops 1–20, heroes 1–35): one unlocked
-  // at a later Builder Hall starts high (Hog Glider at 15). The game data numbers each item's
-  // levels from 1, so shift them to end at the scale's top, the longest item's level count.
-  const topLevel = new Map<string, number>();
-  if (village === "builder") {
-    for (const inst of parsed.instances) {
-      if (inst.section !== "units2" && inst.section !== "heroes2") continue;
-      const n = data.lookup(inst.itemId)?.levels.length ?? 0;
-      topLevel.set(inst.section, Math.max(topLevel.get(inst.section) ?? 0, n));
-    }
-  }
-  const levelsOf = (inst: ItemInstance, item: StaticItem | undefined): StaticLevel[] => {
-    const levels = item?.levels ?? [];
-    const top = topLevel.get(inst.section);
-    if (!top || levels.length === 0) return levels;
-    const shift = top - Math.max(...levels.map((l) => l.level));
-    return shift > 0 ? levels.map((l) => ({ ...l, level: l.level + shift })) : levels;
-  };
 
   // Pair running copies with their jobs in export order (two Elixir Storages at L19, …).
   const jobsLeft = new Map<string, RunningJob[]>();
@@ -296,7 +276,7 @@ export function villageProgress(
       continue;
     }
 
-    const levels = levelsOf(inst, item);
+    const levels = item?.levels ?? [];
     const cap = levels.length ? capAt(levels, th, gates) : null;
     const d = draftFor(key, String(inst.itemId), () => ({
       itemId: inst.itemId,

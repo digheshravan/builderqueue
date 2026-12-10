@@ -117,23 +117,26 @@ export function SettingsForm({
         </label>
         <fieldset className="divide-y divide-border">
           <legend className="mb-1 text-sm font-medium">Also warn before these lanes finish</legend>
-          {Object.entries({ lab: "Laboratory", pet: "Pet House", bb_builder: "Builder Base" }).map(
-            ([kind, label]) => (
-              <label
-                className="flex min-h-touch cursor-pointer items-center justify-between gap-3 text-sm"
-                key={kind}
-              >
-                {label}
-                <input
-                  type="checkbox"
-                  name="warnKinds"
-                  value={kind}
-                  defaultChecked={values.warnKinds.includes(kind)}
-                  className="size-5 accent-primary"
-                />
-              </label>
-            ),
-          )}
+          {Object.entries({
+            lab: "Laboratory",
+            pet: "Pet House",
+            bb_builder: "Builder Base builders",
+            bb_lab: "Star Laboratory",
+          }).map(([kind, label]) => (
+            <label
+              className="flex min-h-touch cursor-pointer items-center justify-between gap-3 text-sm"
+              key={kind}
+            >
+              {label}
+              <input
+                type="checkbox"
+                name="warnKinds"
+                value={kind}
+                defaultChecked={values.warnKinds.includes(kind)}
+                className="size-5 accent-primary"
+              />
+            </label>
+          ))}
         </fieldset>
         <label className="flex min-h-touch cursor-pointer items-center justify-between gap-3 border-t border-border text-sm">
           Pause all alerts

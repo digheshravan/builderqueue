@@ -40,7 +40,7 @@ const resourceSchema = z.enum([
   "unknown",
 ]);
 export const reminderPayloadSchema = z.object({
-  kind: z.enum(["builder", "lab", "pet", "bb_builder", "helper"]),
+  kind: z.enum(["builder", "lab", "pet", "bb_builder", "bb_lab", "helper"]),
   slot: z.number().int().positive(),
   currentItemId: z.number().int().nullable(),
   currentFromLevel: z.number().int().nullable().default(null),

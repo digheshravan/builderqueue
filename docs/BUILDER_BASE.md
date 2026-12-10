@@ -23,8 +23,8 @@ OPEN_QUESTIONS when building.
 ## Star Laboratory
 
 Builder Base troop research (`units2`) runs in the Star Laboratory, one at a time, separate from
-the builders. It is not mapped to a lane today (OPEN_QUESTIONS #8). Plan: a `star_lab` lane, like
-the Home Village laboratory.
+the builders. It has its own lane, kind `bb_lab` ("Star Laboratory"), like the Home Village
+laboratory (added 2026-12-11, OPEN_QUESTIONS #44).
 
 ## Clash Ninja sections (Builder Base Progress)
 
@@ -54,8 +54,8 @@ and note it (rule: never invent game data).
 
 ## Build plan
 
-1. Core: Builder Base builder count from the export (1–3) with override; `star_lab` lane for
-   `units2` research; tests.
+1. Core: Builder Base builder count from the export (1–3) with override; `bb_lab` (Star
+   Laboratory) lane for `units2` research; tests.
 2. Core: `villageProgress` for the Builder Base: sections Defenses, Traps, Army, Resources,
    Troops, Heroes (Gear Ups only if data allows); caps from the Builder Hall; per-copy rows;
    tests against the fixture, cross-checked with the table above.

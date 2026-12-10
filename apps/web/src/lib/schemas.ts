@@ -32,7 +32,7 @@ export const settingsSchema = z.object({
   wakeBufferMin: whole(0, 240, "Wake buffer"),
   warnHours: whole(1, 72, "Warn hours"),
   quiet: z.boolean(),
-  warnKinds: z.array(z.enum(["lab", "pet", "bb_builder"])).default([]),
+  warnKinds: z.array(z.enum(["lab", "pet", "bb_builder", "bb_lab"])).default([]),
 });
 
 export const builderCountSchema = z.object({

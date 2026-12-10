@@ -26,11 +26,12 @@ export interface AccountPlan {
   account: { id: string; tag: string; nickname: string; builderCount: number };
   /** The stored export, re-parsed; null if it no longer validates. */
   parsed: ParsedExport | null;
-  /** Builders, lab, pet house and Builder Base, in that order. Helpers are not included yet. */
+  /** Builders, lab, pet house, Builder Base builders and Star Laboratory, in that order.
+   * Helpers are not included yet. */
   lanes: StoredPlanLane[];
 }
 
-const ORDER: LaneKind[] = ["builder", "lab", "pet", "bb_builder"];
+const ORDER: LaneKind[] = ["builder", "lab", "pet", "bb_builder", "bb_lab"];
 const seconds = (iso: string | null) => (iso ? Date.parse(iso) / 1000 : null);
 
 /** One account's lanes with their queues. RLS limits this to the signed-in user. */

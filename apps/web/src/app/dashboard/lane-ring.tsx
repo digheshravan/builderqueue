@@ -9,6 +9,7 @@ const laneStyles = {
   lab: { Icon: FlaskConical, short: "Lab" },
   pet: { Icon: PawPrint, short: "Pet" },
   bb_builder: { Icon: Pickaxe, short: "BB" },
+  bb_lab: { Icon: FlaskConical, short: "Star" },
   helper: { Icon: Wrench, short: "H" },
 };
 
@@ -29,7 +30,7 @@ export function LaneRing({
   const progress = "progress" in activity ? activity.progress : undefined;
   const label = lane.helperName ?? laneLabel(lane.kind, lane.slot);
   const shortLabel =
-    lane.kind === "lab" || lane.kind === "pet"
+    lane.kind === "lab" || lane.kind === "pet" || lane.kind === "bb_lab"
       ? `${short}${lane.slot > 1 ? ` ${lane.slot}` : ""}`
       : `${short}${lane.slot}`;
   const status = ready

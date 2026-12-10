@@ -20,10 +20,19 @@ export function groupDashboardQueue(
         lane.queue.length > 0),
   );
   const specialists =
-    village === "home"
+    village === "home" || village === "builder"
       ? lanes.filter((lane) => {
-          if (lane.kind !== "lab" && lane.kind !== "pet") return false;
-          const itemId = lane.kind === "lab" ? 1000007 : 1000068;
+          const itemId =
+            village === "builder"
+              ? lane.kind === "bb_lab"
+                ? 1000046
+                : null
+              : lane.kind === "lab"
+                ? 1000007
+                : lane.kind === "pet"
+                  ? 1000068
+                  : null;
+          if (itemId === null) return false;
           return (
             parsed?.instances.some((item) => item.itemId === itemId && (item.level ?? 0) > 0) ||
             lane.currentItemId !== null ||

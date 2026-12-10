@@ -31,7 +31,7 @@ describe.skipIf(!env)("database (local Supabase)", () => {
     });
   });
 
-  test("importing the fixture creates the account and 15 lanes", async () => {
+  test("importing the fixture creates the account and 16 lanes", async () => {
     const r = await importExport(a.client, fixtureText);
     expect(r.ok ? null : r.error).toBeNull();
     if (!r.ok) return;
@@ -54,7 +54,7 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       .eq("account_id", accountA)
       .order("kind")
       .order("slot");
-    expect(lanes).toHaveLength(15);
+    expect(lanes).toHaveLength(16);
     const b1 = lanes!.find((l) => l.kind === "builder" && l.slot === 1)!;
     expect(b1).toMatchObject({
       current_item_id: 1000071,
@@ -91,7 +91,7 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       .from("lanes")
       .select("*", { count: "exact", head: true })
       .eq("account_id", accountA);
-    expect(count).toBe(15);
+    expect(count).toBe(16);
     const { data: items } = await a.client
       .from("queue_items")
       .select("lane_id")

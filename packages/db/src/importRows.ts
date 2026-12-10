@@ -36,6 +36,7 @@ export interface ImportSummary {
   lab: { busy: boolean; finishAt: number | null };
   pet: { busy: boolean; finishAt: number | null };
   builderBase: { busy: number; total: number };
+  starLab: { busy: boolean; finishAt: number | null };
   helpers: number;
 }
 
@@ -159,6 +160,7 @@ export function summarizeImport(parsed: ParsedExport, data: StaticData): ImportS
       busy: of("bb_builder").filter((l) => l.current).length,
       total: of("bb_builder").length,
     },
+    starLab: { busy: first("bb_lab") !== null, finishAt: first("bb_lab")?.finishAt ?? null },
     helpers: of("helper").length,
   };
 }

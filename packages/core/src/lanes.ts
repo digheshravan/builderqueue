@@ -41,6 +41,7 @@ const LABELS: Record<Exclude<LaneKind, "helper">, (slot: number, many: boolean) 
   lab: (s, many) => (many ? `Laboratory ${s}` : "Laboratory"),
   pet: (s, many) => (many ? `Pet House ${s}` : "Pet House"),
   bb_builder: (s) => `BB Builder ${s}`,
+  bb_lab: () => "Star Laboratory",
 };
 
 const OTTO_OUTPOST_ID = 1000078;
@@ -124,6 +125,7 @@ export function buildLanes(
       ...group("lab", 1),
       ...group("pet", 1),
       ...group("bb_builder", bbCount),
+      ...group("bb_lab", 1),
       ...helperLanes,
     ],
     warnings,

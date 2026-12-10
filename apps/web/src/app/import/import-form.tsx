@@ -142,6 +142,8 @@ function ImportResult({
         <dd>
           {s.builderBase.busy} of {s.builderBase.total} busy
         </dd>
+        <dt className="text-muted-foreground">Star Laboratory</dt>
+        <dd>{when(s.starLab.finishAt)}</dd>
       </dl>
       {state.diff && (
         <p className="mt-3 text-sm" role="status">

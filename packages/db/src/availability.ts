@@ -2,7 +2,7 @@ import { helperSpeedsUpTimers, staticData, visibleLanes, type LaneKind } from "@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-const laneOrder: LaneKind[] = ["builder", "lab", "pet", "bb_builder", "helper"];
+const laneOrder: LaneKind[] = ["builder", "lab", "pet", "bb_builder", "bb_lab", "helper"];
 
 const seconds = (value: string | null) => (value === null ? null : Date.parse(value) / 1000);
 

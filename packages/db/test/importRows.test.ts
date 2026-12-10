@@ -17,15 +17,16 @@ describe("toImportRows on the fixture", () => {
     expect(rows.warnings).toEqual([]);
   });
 
-  test("15 lanes: 7 builders, lab, pet, 3 BB, 3 helpers", () => {
+  test("16 lanes: 7 builders, lab, pet, 3 BB, Star Laboratory, 3 helpers", () => {
     const count = (k: string) => rows.lanes.filter((l) => l.kind === k).length;
     expect([
       count("builder"),
       count("lab"),
       count("pet"),
       count("bb_builder"),
+      count("bb_lab"),
       count("helper"),
-    ]).toEqual([7, 1, 1, 3, 3]);
+    ]).toEqual([7, 1, 1, 3, 1, 3]);
   });
 
   test("builder 1 is the Hero Hall finishing 08:17:34 IST, stored as UTC", () => {
@@ -86,6 +87,7 @@ describe("summarizeImport (PRD F1)", () => {
       lab: { busy: true, finishAt: TS + 219066 },
       pet: { busy: true, finishAt: TS + 78242 },
       builderBase: { busy: 1, total: 3 },
+      starLab: { busy: false, finishAt: null },
       helpers: 3,
     });
   });

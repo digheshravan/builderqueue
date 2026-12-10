@@ -77,7 +77,8 @@ export async function QueuePicker({
   if (!plan || !lane) notFound();
 
   const label = laneLabel(lane.kind, lane.slot);
-  const base = lane.kind === "bb_builder" ? "&base=builder" : "";
+  const onBuilderBase = lane.kind === "bb_builder" || lane.kind === "bb_lab";
+  const base = onBuilderBase ? "&base=builder" : "";
   const back = `/dashboard?account=${plan.account.id}${base}`;
   const startAt = scheduleLane(lane, now).endAt;
   const options = plan.parsed
@@ -135,7 +136,7 @@ export async function QueuePicker({
             const asleep = isInWindow(finish, sleep);
             const alternatives = asleep ? awakeAlternatives(options, o, startAt, sleep) : [];
             const title = `${o.name} L${o.fromLevel} → L${o.targetLevel}`;
-            const village = lane.kind === "bb_builder" ? "builder" : "home";
+            const village = onBuilderBase ? "builder" : "home";
             const art = upgradeArtwork(village, o.itemId, o.targetLevel);
             return {
               id: `${o.itemId}:${o.targetLevel}`,

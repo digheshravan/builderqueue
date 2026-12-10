@@ -1,4 +1,4 @@
-export type LaneKind = "builder" | "lab" | "pet" | "bb_builder" | "helper";
+export type LaneKind = "builder" | "lab" | "pet" | "bb_builder" | "bb_lab" | "helper";
 export type Village = "home" | "builder";
 
 export interface JobFlags {

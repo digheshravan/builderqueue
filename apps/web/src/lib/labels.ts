@@ -3,6 +3,7 @@ import type { LaneKind, Resource } from "@builderqueue/core";
 export function laneLabel(kind: LaneKind, slot: number): string {
   if (kind === "builder") return `Builder ${slot}`;
   if (kind === "bb_builder") return `BB Builder ${slot}`;
+  if (kind === "bb_lab") return "Star Laboratory";
   if (kind === "lab") return slot > 1 ? `Laboratory ${slot}` : "Laboratory";
   if (kind === "pet") return slot > 1 ? `Pet House ${slot}` : "Pet House";
   return `Helper ${slot}`;

@@ -32,7 +32,7 @@ const SECTIONS: Record<string, { village: Village; lane: RunningJob["laneKind"] 
   buildings2: { village: "builder", lane: "bb_builder" },
   heroes2: { village: "builder", lane: "bb_builder" },
   traps2: { village: "builder", lane: "bb_builder" },
-  units2: { village: "builder", lane: null },
+  units2: { village: "builder", lane: "bb_lab" },
 };
 
 const int = z.number().int();

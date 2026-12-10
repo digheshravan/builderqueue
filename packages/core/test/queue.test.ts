@@ -53,12 +53,13 @@ describe("queueOptions", () => {
   test("lists each lane kind's own items, shortest first", () => {
     const durations = builder.map((o) => o.durationSec);
     expect(durations).toEqual([...durations].sort((a, b) => a - b));
-    for (const kind of ["builder", "lab", "pet", "bb_builder"] as const) {
+    for (const kind of ["builder", "lab", "pet", "bb_builder", "bb_lab"] as const) {
       for (const o of queueOptions(parsed, staticData, kind, [])) {
         const category = staticData.lookup(o.itemId)!.category;
         if (kind === "lab") expect(["troops", "spells"]).toContain(category);
         if (kind === "pet") expect(category).toBe("pets");
         if (kind === "builder") expect(["buildings", "traps", "heroes"]).toContain(category);
+        if (kind === "bb_lab") expect(category).toBe("troops");
       }
     }
   });

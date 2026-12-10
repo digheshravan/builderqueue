@@ -51,6 +51,7 @@ const blacksmith = 1000070;
 const builderHall = 1000034;
 const ottoOutpost = 1000078;
 const botoShack = 1000047;
+const starLaboratory = 1000046;
 
 export function villageStations({
   village,
@@ -128,7 +129,7 @@ export function villageStations({
       { name: "O.T.T.O.", itemId: ottoOutpost },
       { name: "B.O.T.O.", itemId: botoShack },
     ];
-    return lanes
+    const builders = lanes
       .filter((lane) => lane.kind === "bb_builder")
       .map((lane) => {
         const card = cards[lane.slot - 1];
@@ -142,6 +143,16 @@ export function villageStations({
           lane,
         );
       });
+    const starLab = lanes
+      .filter(
+        (lane) =>
+          lane.kind === "bb_lab" &&
+          (copies(starLaboratory).length > 0 || lane.currentItemId !== null || lane.queue.length),
+      )
+      .map((lane) =>
+        makeStation(laneLabel(lane.kind, lane.slot), "specialists", starLaboratory, lane),
+      );
+    return [...builders, ...starLab];
   }
 
   const normal = copies(builderHut).filter((item) => !item.running || (item.level ?? 0) > 0).length;

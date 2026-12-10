@@ -105,6 +105,7 @@ describe("buildLanes options", () => {
       "bb_builder:1",
       "bb_builder:2",
       "bb_builder:3",
+      "bb_lab:1",
     ]);
     expect(lanes.every((l) => l.current === null)).toBe(true);
   });

@@ -2,7 +2,13 @@ export const CORE_VERSION = "0.1.0";
 
 export * from "./types";
 export { parseExport, laneKindForSection, MAX_EXPORT_BYTES } from "./parse";
-export { createStaticData, staticData, unknownName, GATE_BUILDING_IDS } from "./staticData";
+export {
+  createStaticData,
+  staticData,
+  unknownName,
+  GATE_BUILDING_IDS,
+  STAR_LABORATORY_ID,
+} from "./staticData";
 export type { StaticData, NameResult, UpgradeOption } from "./staticData";
 export type { StaticItem, StaticLevel, StaticDataFile, Resource } from "./static/types";
 export { normalizeClashKing } from "./static/normalize";
