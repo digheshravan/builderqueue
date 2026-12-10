@@ -6,6 +6,7 @@ import type {
   ProgressRow,
   ProgressSection,
   ProgressStep,
+  Village,
 } from "@builderqueue/core";
 import {
   ArrowUp,
@@ -32,8 +33,8 @@ const costIcon: Record<CostKey, string | null> = {
   shiny_ore: `${assetHost}/shiny_ore.webp`,
   glowy_ore: `${assetHost}/glowy_ore.webp`,
   starry_ore: `${assetHost}/starry_ore.webp`,
-  builder_gold: null,
-  builder_elixir: null,
+  builder_gold: `${assetHost}/builder_gold.webp`,
+  builder_elixir: `${assetHost}/builder_elixir.webp`,
   ore: null,
   unknown: null,
 };
@@ -381,8 +382,10 @@ export function ProgressView({
   hideSupercharges,
   now,
   timezone,
+  village = "home",
 }: {
   accountId: string;
+  village?: Village;
   sections: ProgressSection[];
   section: ProgressSection;
   art: Record<string, UpgradeArt | null>;
@@ -392,8 +395,10 @@ export function ProgressView({
   timezone: string;
 }) {
   const sc = section.supercharge;
+  const baseQuery = village === "builder" ? "&base=builder" : "";
+  const hall = village === "builder" ? "Builder Hall" : "Town Hall";
   const sectionHref = (hide: boolean) =>
-    `/dashboard/progress?account=${accountId}&section=${section.key}${hide ? "&supercharges=hide" : ""}`;
+    `/dashboard/progress?account=${accountId}${baseQuery}&section=${section.key}${hide ? "&supercharges=hide" : ""}`;
   const split = builderSections.has(section.key) && builders > 1;
   const cards =
     section.key === "crafted"
@@ -417,7 +422,7 @@ export function ProgressView({
             return (
               <li key={s.key} className="flex-auto">
                 <Link
-                  href={`/dashboard/progress?account=${accountId}&section=${s.key}${hideSupercharges ? "&supercharges=hide" : ""}`}
+                  href={`/dashboard/progress?account=${accountId}${baseQuery}&section=${s.key}${hideSupercharges ? "&supercharges=hide" : ""}`}
                   aria-current={active ? "page" : undefined}
                   scroll={false}
                   className={`flex min-h-11 w-full flex-col items-center justify-center rounded-lg border px-2.5 py-1 text-sm transition-colors ${
@@ -499,7 +504,7 @@ export function ProgressView({
               Remaining
             </h2>
             {section.remaining.upgrades === 0 ? (
-              <p className="text-sm">Everything here is maxed for your Town Hall.</p>
+              <p className="text-sm">Everything here is maxed for your {hall}.</p>
             ) : (
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between gap-3">
@@ -567,7 +572,7 @@ export function ProgressView({
               </div>
             )}
             <p className="text-xs text-muted-foreground">
-              Up to the highest level your Town Hall allows. Costs from game data, without boosts or
+              Up to the highest level your {hall} allows. Costs from game data, without boosts or
               in-game discounts.
             </p>
           </aside>

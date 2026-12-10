@@ -1,7 +1,8 @@
 import type { StaticData } from "./staticData";
-import type { ParsedExport } from "./types";
+import type { ParsedExport, Village } from "./types";
 
 export const HOME_WALL_ID = 1000010;
+export const BUILDER_WALL_ID = 1000033;
 
 export interface WallLevelGroup {
   level: number;
@@ -40,14 +41,19 @@ export interface WallPlan {
   after: WallCounts;
 }
 
-/** Home Village walls by level, with costs to the max level the Town Hall allows. */
+/** A village's walls by level, with costs to the max level its hall (Town Hall or Builder
+ * Hall) allows. */
 export function wallSummary(
   parsed: ParsedExport,
   data: Pick<StaticData, "lookup">,
+  village: Village = "home",
 ): WallSummary | null {
+  const section = village === "builder" ? "buildings2" : "buildings";
+  const wallId = village === "builder" ? BUILDER_WALL_ID : HOME_WALL_ID;
+  const hall = village === "builder" ? parsed.bhLevel : parsed.thLevel;
   const counts: WallCounts = {};
   for (const i of parsed.instances) {
-    if (i.section !== "buildings" || i.itemId !== HOME_WALL_ID || i.level === null) continue;
+    if (i.section !== section || i.itemId !== wallId || i.level === null) continue;
     counts[i.level] = (counts[i.level] ?? 0) + 1;
   }
   const levels = Object.keys(counts).map(Number);
@@ -55,10 +61,9 @@ export function wallSummary(
 
   const stepCost: Record<number, number> = {};
   let maxLevel = Math.max(...levels);
-  for (const l of data.lookup(HOME_WALL_ID)?.levels ?? []) {
+  for (const l of data.lookup(wallId)?.levels ?? []) {
     stepCost[l.level] = l.cost;
-    const allowed =
-      parsed.thLevel === null || l.thRequired === null || l.thRequired <= parsed.thLevel;
+    const allowed = hall === null || l.thRequired === null || l.thRequired <= hall;
     if (allowed) maxLevel = Math.max(maxLevel, l.level);
   }
   return summarizeWalls(counts, maxLevel, stepCost);

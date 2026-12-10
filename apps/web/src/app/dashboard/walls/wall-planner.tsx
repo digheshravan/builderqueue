@@ -31,11 +31,16 @@ export function WallPlanner({
   summary: initial,
   art = {},
   balances,
+  builderBase = false,
 }: {
   summary: WallSummary;
   art?: Record<number, UpgradeArt | null>;
   balances: { gold: number | null; elixir: number | null };
+  /** Builder Base walls: builder gold or elixir, capped by the Builder Hall. */
+  builderBase?: boolean;
 }) {
+  const gold$ = builderBase ? "builder gold" : "gold";
+  const elixir$ = builderBase ? "builder elixir" : "elixir";
   const [counts, setCounts] = useState<WallCounts>(() =>
     Object.fromEntries(initial.groups.map((g) => [g.level, g.count])),
   );
@@ -125,7 +130,8 @@ export function WallPlanner({
           </tbody>
         </table>
         <p className="text-xs text-muted-foreground">
-          Walls take gold or elixir. Max level follows your Town Hall.
+          Walls take {gold$} or {elixir$}. Max level follows your{" "}
+          {builderBase ? "Builder Hall" : "Town Hall"}.
         </p>
       </section>
 
@@ -138,7 +144,7 @@ export function WallPlanner({
         </h2>
         <div className="grid grid-cols-2 gap-3">
           <label className={labelClass}>
-            Spare gold
+            Spare {gold$}
             <input
               className={fieldClass}
               inputMode="decimal"
@@ -149,7 +155,7 @@ export function WallPlanner({
             />
           </label>
           <label className={labelClass}>
-            Spare elixir
+            Spare {elixir$}
             <input
               className={fieldClass}
               inputMode="decimal"
@@ -197,7 +203,7 @@ export function WallPlanner({
                 {summary.maxed === summary.total
                   ? "Every wall is at max level."
                   : goldAmount === 0 && elixirAmount === 0
-                    ? "Enter your spare gold or elixir to plan."
+                    ? `Enter your spare ${gold$} or ${elixir$} to plan.`
                     : "Not enough loot for the next wall upgrade."}
               </p>
             ) : (
@@ -220,8 +226,8 @@ export function WallPlanner({
                       </span>
                       <span className="text-muted-foreground tabular-nums">
                         {[
-                          s.gold && `${formatCompact(s.gold)} gold`,
-                          s.elixir && `${formatCompact(s.elixir)} elixir`,
+                          s.gold && `${formatCompact(s.gold)} ${gold$}`,
+                          s.elixir && `${formatCompact(s.elixir)} ${elixir$}`,
                         ]
                           .filter(Boolean)
                           .join(" + ")}
@@ -230,9 +236,10 @@ export function WallPlanner({
                   ))}
                 </ul>
                 <p className="text-sm tabular-nums">
-                  Spends {formatCompact(plan.spent.gold)} gold and{" "}
-                  {formatCompact(plan.spent.elixir)} elixir. Left over:{" "}
-                  {formatCompact(plan.left.gold)} gold, {formatCompact(plan.left.elixir)} elixir.
+                  Spends {formatCompact(plan.spent.gold)} {gold$} and{" "}
+                  {formatCompact(plan.spent.elixir)} {elixir$}. Left over:{" "}
+                  {formatCompact(plan.left.gold)} {gold$}, {formatCompact(plan.left.elixir)}{" "}
+                  {elixir$}.
                 </p>
                 <Button
                   size="touch"

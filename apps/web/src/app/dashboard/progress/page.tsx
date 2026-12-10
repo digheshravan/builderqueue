@@ -1,4 +1,9 @@
-import { PROGRESS_SECTIONS, staticData, villageProgress } from "@builderqueue/core";
+import {
+  builderBaseBuilders,
+  progressSections,
+  staticData,
+  villageProgress,
+} from "@builderqueue/core";
 import { Suspense } from "react";
 import { PortalSkeleton } from "@/components/ui/portal-state";
 import { AccountHeader } from "../account-header";
@@ -20,17 +25,25 @@ export default function ProgressPage({ searchParams }: PageProps<"/dashboard/pro
 }
 
 async function Progress({ searchParams }: Pick<PageProps<"/dashboard/progress">, "searchParams">) {
-  const { account, section, supercharges } = await searchParams;
-  const village = await loadPlannerVillage(account);
-  if (!village) return <PlannerUnavailable />;
-  const { plan, now, timezone } = village;
-  const current = PROGRESS_SECTIONS.find((s) => s.key === section)?.key ?? PROGRESS_SECTIONS[0].key;
-  const sections = plan.parsed ? villageProgress(plan.parsed, staticData, now) : null;
+  const { account, section, supercharges, base } = await searchParams;
+  const loaded = await loadPlannerVillage(account);
+  if (!loaded) return <PlannerUnavailable />;
+  const { plan, now, timezone } = loaded;
+  const village = base === "builder" ? "builder" : "home";
+  const list = progressSections(village);
+  const current = list.find((s) => s.key === section)?.key ?? list[0]!.key;
+  const sections = plan.parsed ? villageProgress(plan.parsed, staticData, now, village) : null;
   const shown = sections?.find((s) => s.key === current) ?? null;
   const art: Record<string, UpgradeArt | null> = Object.fromEntries(
     (shown?.groups ?? []).map((g) => {
       const level = Math.max(1, ...g.rows.map((r) => r.level));
-      return [g.itemId, upgradeArtwork("home", g.itemId, level) ?? progressArt(g.itemId, g.name)];
+      // Builder Base troop and hero art is numbered like the game data (Bomber 1–16), while
+      // levels here are on the shared scale (Bomber 20): fall back to the highest picture.
+      const top = staticData.lookup(g.itemId)?.levels.length ?? level;
+      const picture =
+        upgradeArtwork(village, g.itemId, level) ??
+        (top < level ? upgradeArtwork(village, g.itemId, top) : null);
+      return [g.itemId, picture ?? (village === "home" ? progressArt(g.itemId, g.name) : null)];
     }),
   );
   // Crafted Defenses: one picture per defense, keyed by its name.
@@ -40,14 +53,25 @@ async function Progress({ searchParams }: Pick<PageProps<"/dashboard/progress">,
 
   return (
     <>
-      <AccountHeader plan={plan} now={now} timezone={timezone} current="progress" />
+      <AccountHeader
+        plan={plan}
+        now={now}
+        timezone={timezone}
+        current="progress"
+        village={village}
+      />
       {sections && shown ? (
         <ProgressView
           accountId={plan.account.id}
           sections={sections}
           section={shown}
           art={art}
-          builders={plan.account.builderCount}
+          builders={
+            village === "builder" && plan.parsed
+              ? builderBaseBuilders(plan.parsed)
+              : plan.account.builderCount
+          }
+          village={village}
           hideSupercharges={supercharges === "hide"}
           now={now}
           timezone={timezone}

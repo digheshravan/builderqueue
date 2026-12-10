@@ -27,7 +27,7 @@ export interface Lane {
 export interface BuildLanesOptions {
   /** Total home builders. Default: max(Builder's Hut count, running home jobs). */
   builderCount?: number;
-  /** Builder Base builders. Default 2 (Master Builder + O.T.T.O). */
+  /** Builder Base builders. Default: read from the export, see `builderBaseBuilders`. */
   bbBuilderCount?: number;
 }
 
@@ -42,6 +42,22 @@ const LABELS: Record<Exclude<LaneKind, "helper">, (slot: number, many: boolean) 
   pet: (s, many) => (many ? `Pet House ${s}` : "Pet House"),
   bb_builder: (s) => `BB Builder ${s}`,
 };
+
+const OTTO_OUTPOST_ID = 1000078;
+const BOTO_SHACK_ID = 1000047;
+
+/**
+ * Builder Base builders the export shows: the Master Builder, O.T.T.O once O.T.T.O's Outpost
+ * stands at Builder Hall 6 or higher, and B.O.T.O once B.O.T.O's Shack is built. 1 to 3.
+ * Before any Builder Hall data the Master Builder alone is assumed.
+ */
+export function builderBaseBuilders(parsed: ParsedExport): number {
+  const has = (id: number) =>
+    parsed.instances.some((i) => i.section === "buildings2" && i.itemId === id);
+  const otto = has(OTTO_OUTPOST_ID) && (parsed.bhLevel ?? 0) >= 6 ? 1 : 0;
+  const boto = has(BOTO_SHACK_ID) ? 1 : 0;
+  return 1 + otto + boto;
+}
 
 function byFinish(a: RunningJob, b: RunningJob) {
   return a.finishAt - b.finishAt || a.itemId - b.itemId;
@@ -87,7 +103,7 @@ export function buildLanes(
       `Builder count ${options.builderCount} is lower than the ${runningHome} running home upgrades; showing ${runningHome} lanes.`,
     );
   }
-  const bbCount = options.bbBuilderCount ?? 2;
+  const bbCount = options.bbBuilderCount ?? builderBaseBuilders(parsed);
 
   const helperLanes: Lane[] = parsed.helpers.map((h, i) => {
     const { name } = data.nameOf(h.itemId);

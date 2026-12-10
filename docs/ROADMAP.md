@@ -25,3 +25,7 @@ Notes:
 - Press ✅ Started → the lane moves forward and the next reminders are planned.
 - Paste a newer export → the diff is correct and no queued item is lost.
 - Two accounts work side by side.
+
+## Builder Base
+
+Research, Clash Ninja oracle and build plan: [BUILDER_BASE.md](BUILDER_BASE.md).

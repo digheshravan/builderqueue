@@ -6,7 +6,7 @@ export { createStaticData, staticData, unknownName, GATE_BUILDING_IDS } from "./
 export type { StaticData, NameResult, UpgradeOption } from "./staticData";
 export type { StaticItem, StaticLevel, StaticDataFile, Resource } from "./static/types";
 export { normalizeClashKing } from "./static/normalize";
-export { buildLanes, secondsLeft } from "./lanes";
+export { buildLanes, builderBaseBuilders, secondsLeft } from "./lanes";
 export type { Lane, LaneJob, BuildLanesOptions, BuildLanesResult } from "./lanes";
 export { formatLocal, formatDuration, formatCompact, DEFAULT_TIMEZONE } from "./format";
 export { isInWindow, type DailyWindow } from "./sleep";

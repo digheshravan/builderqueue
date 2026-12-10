@@ -5,7 +5,7 @@ import { TimeLeft } from "@/components/time-left";
 import { buttonVariants } from "@/components/ui/button";
 import { hallArtwork } from "./hall-art";
 import { HallImage } from "./hall-image";
-import { PlannerTabs, type PlannerTab } from "./planner-tabs";
+import { PlannerTabs, tabHref, tabsFor, type PlannerTab } from "./planner-tabs";
 import { StatCards } from "./stat-cards";
 
 interface Props {
@@ -41,7 +41,9 @@ export function VillageHeader({
   const hall = village === "builder" ? "Builder Hall" : "Town Hall";
   const hallLabel = level === null ? hall : `${hall} ${level}`;
   const src = hallArtwork(village, level);
-  const homeHref = `/dashboard?account=${id}`;
+  // Switching village keeps the open tab when the other village has it.
+  const switchHref = (to: Village) =>
+    tabHref(tabsFor(to).some((t) => t.key === current) ? current : "upgrades", id, to);
 
   return (
     <section
@@ -75,7 +77,7 @@ export function VillageHeader({
       </div>
       <nav aria-label="Village type" className="flex flex-wrap gap-1">
         <Link
-          href={homeHref}
+          href={switchHref("home")}
           aria-current={village === "home" ? "page" : undefined}
           className={buttonVariants({
             variant: village === "home" ? "secondary" : "ghost",
@@ -85,7 +87,7 @@ export function VillageHeader({
           Home Village
         </Link>
         <Link
-          href={`${homeHref}&base=builder`}
+          href={switchHref("builder")}
           aria-current={village === "builder" ? "page" : undefined}
           className={buttonVariants({
             variant: village === "builder" ? "secondary" : "ghost",
@@ -95,7 +97,7 @@ export function VillageHeader({
           Builder Base
         </Link>
       </nav>
-      {village === "home" && <PlannerTabs accountId={id} current={current} />}
+      <PlannerTabs accountId={id} current={current} village={village} />
       <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="grid grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)] items-center gap-4">
           <HallImage key={src ?? hall} src={src} label={hallLabel} />

@@ -1,7 +1,7 @@
 import { equipmentLevels } from "./equipment";
 import { GATE_BUILDING_IDS, type StaticData } from "./staticData";
 import type { Resource, StaticItem, StaticLevel } from "./static/types";
-import type { ItemInstance, ParsedExport, RunningJob } from "./types";
+import type { ItemInstance, ParsedExport, RunningJob, Village } from "./types";
 
 /** Section tabs of the Progress page, in display order. */
 export const PROGRESS_SECTIONS = [
@@ -21,6 +21,22 @@ export const PROGRESS_SECTIONS = [
   { key: "pets", label: "Pets" },
 ] as const;
 export type ProgressSectionKey = (typeof PROGRESS_SECTIONS)[number]["key"];
+
+/** Builder Base section tabs, like Clash Ninja's (Walls has its own tab; Gear Ups aren't in the
+ * game data, see docs/BUILDER_BASE.md). */
+export const BUILDER_PROGRESS_SECTIONS: readonly { key: ProgressSectionKey; label: string }[] = [
+  { key: "defenses", label: "Defenses" },
+  { key: "traps", label: "Traps" },
+  { key: "army", label: "Army" },
+  { key: "resources", label: "Resources" },
+  { key: "troops", label: "Troops" },
+  { key: "heroes", label: "Heroes" },
+];
+
+/** The section tabs of a village. */
+export function progressSections(village: Village) {
+  return village === "builder" ? BUILDER_PROGRESS_SECTIONS : PROGRESS_SECTIONS;
+}
 
 export type CostKey = Resource | "shiny_ore" | "glowy_ore" | "starry_ore";
 export type Costs = Partial<Record<CostKey, number>>;
@@ -99,10 +115,37 @@ const EXPORT_SECTION: Record<string, ProgressSectionKey> = {
 };
 const CRAFTING_STATION_ID = 1000097;
 
+/** Builder Base `buildings2` by static `type`, with Clash Ninja's placements where they differ:
+ * Guard Post in Defenses, B.O.B Control in Army, and the hero altars left to Heroes. */
+const BUILDER_BUILDING_SECTION: Record<string, ProgressSectionKey> = {
+  Defense: "defenses",
+  Worker: "defenses",
+  "BB Builder Hall": "defenses",
+  Army: "army",
+  Resource: "resources",
+};
+const BUILDER_BUILDING_OVERRIDE: Record<number, ProgressSectionKey | null> = {
+  1000051: "defenses", // Guard Post
+  1000065: "army", // B.O.B Control
+  1000053: null, // Battle Machine altar: the hero is listed in Heroes
+  1000080: null, // Battle Copter altar
+};
+const BUILDER_EXPORT_SECTION: Record<string, ProgressSectionKey> = {
+  traps2: "traps",
+  units2: "troops",
+  heroes2: "heroes",
+};
+const STAR_LABORATORY_ID = 1000046;
+
 function sectionFor(inst: ItemInstance, item: StaticItem | undefined): ProgressSectionKey | null {
   if (inst.itemId === CRAFTING_STATION_ID) return null;
   const group = item?.group;
   if (group === "Wall") return null; // Walls have their own planner tab.
+  if (inst.village === "builder") {
+    if (inst.section !== "buildings2") return BUILDER_EXPORT_SECTION[inst.section] ?? null;
+    if (inst.itemId in BUILDER_BUILDING_OVERRIDE) return BUILDER_BUILDING_OVERRIDE[inst.itemId]!;
+    return (group && BUILDER_BUILDING_SECTION[group]) || "defenses";
+  }
   if (inst.section === "buildings" && group) return BUILDING_SECTION[group] ?? "defenses";
   if (inst.section === "units" && group) return TROOP_SECTION[group] ?? "troops";
   return EXPORT_SECTION[inst.section] ?? null;
@@ -129,25 +172,51 @@ function emptyRemaining() {
 }
 
 /**
- * Home Village progress per section: every item in the export with its level, the highest level
- * its Town Hall allows, and what is left (costs and time). Pure: `now` is only used for the
- * progress of running upgrades.
+ * Village progress per section: every item in the export with its level, the highest level its
+ * hall allows (Town Hall, or Builder Hall for the Builder Base), and what is left (costs and
+ * time). Pure: `now` is only used for the progress of running upgrades.
  */
 export function villageProgress(
   parsed: ParsedExport,
   data: StaticData,
   now: number,
+  village: Village = "home",
 ): ProgressSection[] {
-  const th = parsed.thLevel ?? 0;
+  // Builder Base levels carry their Builder Hall requirement in the same field.
+  const th = (village === "builder" ? parsed.bhLevel : parsed.thLevel) ?? 0;
   const gates: Partial<Record<string, number>> = {};
-  for (const [building, id] of Object.entries(GATE_BUILDING_IDS)) {
-    gates[building] = capAt(data.lookup(id)?.levels ?? [], th, {});
+  if (village === "builder") {
+    // Builder Base troops are gated by the Star Laboratory, stored under "laboratory".
+    gates.laboratory = capAt(data.lookup(STAR_LABORATORY_ID)?.levels ?? [], th, {});
+  } else {
+    for (const [building, id] of Object.entries(GATE_BUILDING_IDS)) {
+      gates[building] = capAt(data.lookup(id)?.levels ?? [], th, {});
+    }
   }
   const blacksmithCap = gates.blacksmith ?? 0;
 
+  // Builder Base troops and heroes share one level scale (troops 1–20, heroes 1–35): one unlocked
+  // at a later Builder Hall starts high (Hog Glider at 15). The game data numbers each item's
+  // levels from 1, so shift them to end at the scale's top, the longest item's level count.
+  const topLevel = new Map<string, number>();
+  if (village === "builder") {
+    for (const inst of parsed.instances) {
+      if (inst.section !== "units2" && inst.section !== "heroes2") continue;
+      const n = data.lookup(inst.itemId)?.levels.length ?? 0;
+      topLevel.set(inst.section, Math.max(topLevel.get(inst.section) ?? 0, n));
+    }
+  }
+  const levelsOf = (inst: ItemInstance, item: StaticItem | undefined): StaticLevel[] => {
+    const levels = item?.levels ?? [];
+    const top = topLevel.get(inst.section);
+    if (!top || levels.length === 0) return levels;
+    const shift = top - Math.max(...levels.map((l) => l.level));
+    return shift > 0 ? levels.map((l) => ({ ...l, level: l.level + shift })) : levels;
+  };
+
   // Pair running copies with their jobs in export order (two Elixir Storages at L19, …).
   const jobsLeft = new Map<string, RunningJob[]>();
-  for (const job of parsed.jobs.filter((j) => j.village === "home")) {
+  for (const job of parsed.jobs.filter((j) => j.village === village)) {
     const key = `${job.section}:${job.itemId}:${job.fromLevel}`;
     jobsLeft.set(key, [...(jobsLeft.get(key) ?? []), job]);
   }
@@ -196,7 +265,7 @@ export function villageProgress(
   };
 
   for (const inst of parsed.instances) {
-    if (inst.village !== "home" || inst.level === null) continue;
+    if (inst.village !== village || inst.level === null) continue;
     const item = data.lookup(inst.itemId);
     const key = sectionFor(inst, item);
     if (!key) continue;
@@ -227,7 +296,7 @@ export function villageProgress(
       continue;
     }
 
-    const levels = item?.levels ?? [];
+    const levels = levelsOf(inst, item);
     const cap = levels.length ? capAt(levels, th, gates) : null;
     const d = draftFor(key, String(inst.itemId), () => ({
       itemId: inst.itemId,
@@ -265,7 +334,7 @@ export function villageProgress(
   }
 
   // Crafted Defenses: one group per module, under its defense.
-  for (const def of parsed.crafted ?? []) {
+  for (const def of village === "home" ? (parsed.crafted ?? []) : []) {
     const defName = data.nameOf(def.itemId).name;
     for (const m of def.modules) {
       const item = data.lookup(m.itemId);
@@ -282,7 +351,7 @@ export function villageProgress(
     }
   }
 
-  return PROGRESS_SECTIONS.map(({ key, label }) => {
+  return progressSections(village).map(({ key, label }) => {
     const groups = [...(drafts.get(key)?.values() ?? [])].map(({ group, rows }) => {
       rows.sort(
         (a, b) => Number(b.running !== null) - Number(a.running !== null) || a.level - b.level,

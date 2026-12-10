@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { formatLocal } from "../src/format";
-import { buildLanes, secondsLeft } from "../src/lanes";
+import { buildLanes, builderBaseBuilders, secondsLeft } from "../src/lanes";
 import { staticData } from "../src/staticData";
 import { parsedFixture } from "./fixture";
 
@@ -50,10 +50,12 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
     expect(ist(pet!.current!.finishAt)).toBe("Tue 8 Dec, 11:45");
 
     const bb = of("bb_builder");
-    expect(bb).toHaveLength(2);
+    // Master Builder, O.T.T.O (Outpost at Builder Hall 10) and B.O.T.O (Shack built).
+    expect(bb).toHaveLength(3);
     expect(bb[0]).toMatchObject({ label: "BB Builder 1", current: { name: "O.T.T.O's Outpost" } });
     expect(ist(bb[0]!.current!.finishAt)).toBe("Tue 8 Dec, 07:46");
     expect(bb[1]!.current).toBeNull();
+    expect(bb[2]!.current).toBeNull();
   });
 
   test("helper lanes with ready times", () => {
@@ -102,6 +104,7 @@ describe("buildLanes options", () => {
       "pet:1",
       "bb_builder:1",
       "bb_builder:2",
+      "bb_builder:3",
     ]);
     expect(lanes.every((l) => l.current === null)).toBe(true);
   });
@@ -127,5 +130,36 @@ describe("secondsLeft", () => {
         EXPORT_TS,
       ),
     ).toBe(0);
+  });
+});
+
+describe("builderBaseBuilders", () => {
+  const parsed = parsedFixture();
+  const without = (id: number) => ({
+    ...parsed,
+    instances: parsed.instances.filter((i) => !(i.section === "buildings2" && i.itemId === id)),
+  });
+
+  test("Master Builder, O.T.T.O and B.O.T.O: 3", () => {
+    expect(builderBaseBuilders(parsed)).toBe(3);
+  });
+  test("no B.O.T.O's Shack: 2", () => {
+    expect(builderBaseBuilders(without(1000047))).toBe(2);
+  });
+  test("O.T.T.O only counts from Builder Hall 6", () => {
+    expect(builderBaseBuilders({ ...without(1000047), bhLevel: 5 })).toBe(1);
+    expect(builderBaseBuilders({ ...without(1000047), bhLevel: 6 })).toBe(2);
+  });
+  test("no Builder Base at all: the Master Builder alone", () => {
+    const none = {
+      ...parsed,
+      bhLevel: null,
+      instances: parsed.instances.filter((i) => i.village === "home"),
+    };
+    expect(builderBaseBuilders(none)).toBe(1);
+  });
+  test("an explicit count still wins", () => {
+    const { lanes } = buildLanes(parsed, staticData, { bbBuilderCount: 2 });
+    expect(lanes.filter((l) => l.kind === "bb_builder")).toHaveLength(2);
   });
 });

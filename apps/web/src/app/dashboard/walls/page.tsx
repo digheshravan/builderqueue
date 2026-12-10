@@ -1,4 +1,4 @@
-import { HOME_WALL_ID, staticData, wallSummary } from "@builderqueue/core";
+import { BUILDER_WALL_ID, HOME_WALL_ID, staticData, wallSummary } from "@builderqueue/core";
 import { Suspense } from "react";
 import { PortalSkeleton } from "@/components/ui/portal-state";
 import { AccountHeader } from "../account-header";
@@ -20,32 +20,40 @@ export default function WallsPage({ searchParams }: PageProps<"/dashboard/walls"
 }
 
 async function Walls({ searchParams }: Pick<PageProps<"/dashboard/walls">, "searchParams">) {
-  const { account } = await searchParams;
-  const village = await loadPlannerVillage(account);
-  if (!village) return <PlannerUnavailable />;
-  const { plan, loot, now, timezone } = village;
-  const summary = plan.parsed ? wallSummary(plan.parsed, staticData) : null;
+  const { account, base } = await searchParams;
+  const loaded = await loadPlannerVillage(account);
+  if (!loaded) return <PlannerUnavailable />;
+  const { plan, loot, now, timezone } = loaded;
+  const village = base === "builder" ? "builder" : "home";
+  const wallId = village === "builder" ? BUILDER_WALL_ID : HOME_WALL_ID;
+  const summary = plan.parsed ? wallSummary(plan.parsed, staticData, village) : null;
   const lowest = summary ? Math.min(...summary.groups.map((g) => g.level)) : 0;
   const art = summary
     ? Object.fromEntries(
         Array.from({ length: summary.maxLevel - lowest + 1 }, (_, i) => lowest + i).map((level) => [
           level,
-          upgradeArtwork("home", HOME_WALL_ID, level),
+          upgradeArtwork(village, wallId, level),
         ]),
       )
     : {};
 
   return (
     <>
-      <AccountHeader plan={plan} now={now} timezone={timezone} current="walls" />
+      <AccountHeader plan={plan} now={now} timezone={timezone} current="walls" village={village} />
       {summary ? (
         <WallPlanner
           summary={summary}
           art={art}
-          balances={{
-            gold: loot?.balances.gold.amount ?? null,
-            elixir: loot?.balances.elixir.amount ?? null,
-          }}
+          // Saved loot balances are Home Village only.
+          balances={
+            village === "builder"
+              ? { gold: null, elixir: null }
+              : {
+                  gold: loot?.balances.gold.amount ?? null,
+                  elixir: loot?.balances.elixir.amount ?? null,
+                }
+          }
+          builderBase={village === "builder"}
         />
       ) : (
         <PlannerUnavailable title="No walls in your export" />

@@ -1,31 +1,43 @@
+import type { Village } from "@builderqueue/core";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 
 const tabs = [
-  { key: "upgrades", label: "Upgrades", href: (id: string) => `/dashboard?account=${id}` },
-  {
-    key: "progress",
-    label: "Progress",
-    href: (id: string) => `/dashboard/progress?account=${id}`,
-  },
-  { key: "walls", label: "Walls", href: (id: string) => `/dashboard/walls?account=${id}` },
-  {
-    key: "speedups",
-    label: "Speed-ups",
-    href: (id: string) => `/dashboard/speedups?account=${id}`,
-  },
-  { key: "helpers", label: "Helpers", href: (id: string) => `/dashboard/helpers?account=${id}` },
+  { key: "upgrades", label: "Upgrades", path: "/dashboard", builder: true },
+  { key: "progress", label: "Progress", path: "/dashboard/progress", builder: true },
+  { key: "walls", label: "Walls", path: "/dashboard/walls", builder: true },
+  { key: "speedups", label: "Speed-ups", path: "/dashboard/speedups", builder: false },
+  { key: "helpers", label: "Helpers", path: "/dashboard/helpers", builder: false },
 ] as const;
 
 export type PlannerTab = (typeof tabs)[number]["key"];
 
-export function PlannerTabs({ accountId, current }: { accountId: string; current: PlannerTab }) {
+/** The tabs a village has: the Builder Base has no helpers or speed-up planner yet. */
+export function tabsFor(village: Village) {
+  return tabs.filter((t) => village === "home" || t.builder);
+}
+
+/** A planner tab's link; the Builder Base keeps `base=builder` in every link. */
+export function tabHref(key: PlannerTab, accountId: string, village: Village) {
+  const path = tabs.find((t) => t.key === key)!.path;
+  return `${path}?account=${accountId}${village === "builder" ? "&base=builder" : ""}`;
+}
+
+export function PlannerTabs({
+  accountId,
+  current,
+  village = "home",
+}: {
+  accountId: string;
+  current: PlannerTab;
+  village?: Village;
+}) {
   return (
     <nav aria-label="Village tools" className="flex flex-wrap gap-1">
-      {tabs.map(({ key, label, href }) => (
+      {tabsFor(village).map(({ key, label }) => (
         <Link
           key={key}
-          href={href(accountId)}
+          href={tabHref(key, accountId, village)}
           aria-current={key === current ? "page" : undefined}
           className={buttonVariants({
             variant: key === current ? "secondary" : "ghost",
