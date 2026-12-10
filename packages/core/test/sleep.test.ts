@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isInWindow } from "../src/sleep";
+import { isInWindow, sleepInterval } from "../src/sleep";
 import { parsedFixture } from "./fixture";
 
 const at = (iso: string) => Date.parse(iso) / 1000;
@@ -31,5 +31,45 @@ describe("isInWindow", () => {
       .sort((a, b) => a - b)[1]!;
     expect(isInWindow(finish, ist)).toBe(false);
     expect(isInWindow(finish, night)).toBe(true);
+  });
+});
+
+test.each([
+  [
+    "Asia/Kolkata",
+    "23:00:00",
+    "07:00:00",
+    "2026-12-08T00:00Z",
+    "2026-12-07T17:30Z",
+    "2026-12-08T01:30Z",
+  ],
+  [
+    "America/New_York",
+    "23:00",
+    "02:30",
+    "2026-03-08T06:30Z",
+    "2026-03-08T04:00Z",
+    "2026-03-08T07:00Z",
+  ],
+  [
+    "America/New_York",
+    "02:30",
+    "08:00",
+    "2026-03-08T07:30Z",
+    "2026-03-08T07:00Z",
+    "2026-03-08T12:00Z",
+  ],
+  [
+    "America/New_York",
+    "01:10",
+    "01:50",
+    "2026-11-01T06:30Z",
+    "2026-11-01T05:10Z",
+    "2026-11-01T06:50Z",
+  ],
+])("resolves %s %s–%s around %s", (timeZone, start, end, instant, a, b) => {
+  expect(sleepInterval(at(instant), { timeZone, start, end })).toEqual({
+    start: at(a),
+    end: at(b),
   });
 });

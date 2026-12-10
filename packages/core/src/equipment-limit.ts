@@ -1,0 +1,1 @@
+export const MAX_EQUIPMENT_PRIORITIES = 5;

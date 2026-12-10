@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { buildLanes } from "../src/lanes";
-import { keepSlots, type SlotLane } from "../src/reconcile";
+import { reconcile, keepSlots, type SlotLane } from "../src/reconcile";
 import { staticData } from "../src/staticData";
 import type { LaneKind } from "../src/types";
 import { parsedFixture } from "./fixture";
@@ -79,5 +79,43 @@ describe("keepSlots", () => {
     const only = old.filter((l) => l.kind === "builder" && l.slot === 7);
     const out = keepSlots(old, [{ ...only[0]!, slot: 1 }], idle);
     expect(out).toEqual([idle("builder", 1), only[0]]);
+  });
+});
+
+test("reconciliation pairs only one matching head and retains the continued job", () => {
+  const job = parsedFixture().jobs.find((j) => j.laneKind === "builder")!;
+  const old = {
+    kind: "builder" as const,
+    slot: 1,
+    itemId: job.itemId,
+    fromLevel: job.fromLevel,
+    finishAt: job.finishAt,
+  };
+  const head = { id: "q2", itemId: old.itemId, targetLevel: old.fromLevel + 2 };
+  const idle = (kind: LaneKind, slot: number) => ({
+    kind,
+    slot,
+    itemId: null,
+    fromLevel: null,
+    finishAt: null,
+  });
+  const incoming: SlotLane[] = [
+    { ...old, finishAt: old.finishAt - 60 },
+    { ...old, slot: 2, fromLevel: old.fromLevel + 1 },
+  ];
+  const result = reconcile(
+    [old, { ...idle("builder", 2), head }, { ...idle("builder", 3), head: { ...head, id: "q3" } }],
+    incoming,
+    idle,
+  );
+  expect(result.started).toEqual(["q2"]);
+  expect(result.diff.boosted).toHaveLength(1);
+  expect(result.diff.newUnplanned).toEqual([]);
+  expect(result.ambiguous).toBe(true);
+  expect(reconcile(result.lanes, result.lanes, idle).diff).toEqual({
+    completed: [],
+    started: [],
+    boosted: [],
+    newUnplanned: [],
   });
 });
