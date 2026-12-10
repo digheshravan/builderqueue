@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "start:all": "bash scripts/start-all.sh",
     "worker": "pnpm --filter worker start",
     "test": "vitest run",
     "test:watch": "vitest",

@@ -9,13 +9,14 @@ Read `docs/PRD.md`, `docs/ARCHITECTURE.md` and `docs/DATA_FORMAT.md` before writ
   - `apps/worker`: Node + TypeScript. Runs the reminder scheduler and the Telegram bot (grammY, long polling)
   - `packages/core`: pure TypeScript, no I/O. Export parser, ID→name mapping, lane building, reconciliation, sleep-aware scheduling, loot forecast. **All game logic lives here.**
   - `packages/db`: Supabase client, SQL migrations, generated types
-- **Database/auth**: Supabase (Postgres + magic-link email auth), free tier
+- **Database/auth**: Supabase (Postgres + email one-time-code auth), free tier
 - **Notifications**: Telegram Bot API (free). Web Push is optional, in Phase 7
 - **Hosting**: web on Vercel (free). Worker on the owner's always-on Ubuntu home server under systemd or pm2. Long polling means no public URL is needed
 
 ## Commands
 
 ```bash
+pnpm start:all    # everything locally: Docker, Supabase, web, worker, Clash gateway
 pnpm dev          # web
 pnpm worker       # worker + bot
 pnpm test         # vitest, all packages

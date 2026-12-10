@@ -12,7 +12,7 @@
 
 - All game logic sits in `packages/core` (pure functions). The web app and the worker both import it.
 - The web app writes accounts, lanes, queue items and settings, then calls `regenerateReminders(accountId)` (a server action using core) to rebuild the `reminders` rows. Imports go through `importExport()` in `packages/db`, which validates with core and calls the `apply_import` RPC as the signed-in user.
-- Auth: Supabase magic link (PKCE). Next.js 16 `proxy.ts` (formerly middleware) refreshes the session cookie and redirects signed-out users; pages still verify the user server-side (`requireUser()`).
+- Auth: Supabase email one-time code. `/login` asks for an email, Supabase emails a 6-digit code (`signInWithOtp`, template `supabase/templates/otp.html`, expires in 10 minutes), and `verifyOtp` checks it; a correct code also marks the email verified. The first sign-in creates the account. Codes work across browsers and devices, unlike links. Next.js 16 `proxy.ts` (formerly middleware) refreshes the session cookie and redirects signed-out users; pages still verify the user server-side (`requireUser()`).
 - The worker only reads due reminders, sends them, and handles button presses (which call the same core functions and regenerate).
 
 ### Why these choices
@@ -38,7 +38,7 @@ profiles (
   user_id uuid pk references auth.users,
   timezone text default 'Asia/Kolkata',
   sleep_start time default '00:30', sleep_end time default '07:30',
-  wake_buffer_min int default 15,
+  wake_buffer_min int default 15, warn_kinds text[] default '{}',
   busy_start time null, busy_end time null,
   warn_hours int default 24,
   telegram_chat_id bigint null, telegram_link_code text null,
@@ -83,6 +83,8 @@ reminders (
   send_at timestamptz,    -- after sleep-aware shifting
   status text check (status in ('pending','sent','snoozed','cancelled')) default 'pending',
   sent_at timestamptz null, telegram_message_id bigint null,
+  occurrence text, snooze_count int default 0, -- 0 through 3
+  unique (lane_id, occurrence, type),
   payload jsonb           -- prebuilt message fields
 )
 create index on reminders (status, send_at);
@@ -118,6 +120,10 @@ For each old lane with a current item, look for a new running item with the same
 - Return a `diff` for the UI: `completed[]`, `started[]`, `boosted[]`, `newUnplanned[]`.
 - Property test: reconciling an export with itself is a no-op.
 
+The website uses the shared import service (Telegram import was removed on 2026-12-10) to validate the export and precompute the reconciled lane, queue and reminder plan. The commit RPC checks ownership, the Telegram link when applicable, the export timestamp, current settings and lane revisions under lock. It writes the account, queue, reminders and Undo snapshot in one transaction. Pending warnings and free alerts for obsolete occurrences are cancelled in that same transaction. It returns a retryable busy response while a reminder lease is active.
+
+Undo compares the current account with the committed after-state before restoring account import metadata and prior lane, queue and reminder rows. Lane revisions remain monotonic to reject stale writes. The worker purges ten-minute snapshots and confirmation payloads. Telegram receipts keep compact change details for the Details button.
+
 ### Sleep-aware planning (F5)
 ```
 free reminder at t:
@@ -129,18 +135,30 @@ warn reminder at w = t − warn_hours:
   if send_at <= now: send right away (only if t is still in the future)
 helper reminder: same rule as free.
 ```
-Handle windows that cross midnight (00:30–07:30 doesn't, but 23:00–07:00 does). Test DST-free and DST timezones.
+Sleep membership uses local wall time with an inclusive start and exclusive end. Equal endpoints disable the window. A missing DST boundary resolves to the first valid instant after the gap. In a repeated hour, shifts use the earliest start and latest end. Missed heads-ups are dropped. If a finish has already elapsed, regeneration can refresh an outstanding free or helper delivery for that occurrence. It does not create a new alert from an expired export.
+
+The core planner uses the confirmed finish and the first queued item from `scheduleLane()`. Jobs projected further down the queue get reminders once confirmed. The payload contains lane kind and slot, current item ID, real finish, shifted ready-message time, and next-item details (null for an empty queue). Builders get warnings by default. Lab, pet and Builder Base warnings use the profile's `warn_kinds` setting.
+
+Queue, lane, builder-count and settings mutations mark affected lanes dirty and advance their revision in the same transaction. Import, queue and builder-count DB helpers and the settings action call shared regeneration after commit. The security-invoker replacement RPC locks the lane and checks that revision. A stale read retries with fresh inputs. Each replacement removes stale pending rows, preserves sent rows, refreshes applicable snooze payloads while retaining their IDs and deadlines, and cancels obsolete snoozes. A lane plus current item/level, finish instant and reminder type identifies the occurrence. A changed queue head therefore cannot resend the event. A failed post-commit refresh leaves the lane dirty. Saving settings retries across all owned accounts.
 
 ### Loot forecast (F6)
 Walk the queued items in order of expected start time (= lane free time for position 1, then the previous item's finish). For each resource, keep a running balance: `balance(t) = current + rate × days(now→t) − Σ earlier costs`. Status thresholds: green ≥ cost, amber ≥ 0.8 × cost, red otherwise. `neededRate = (cost − projected_without_rate) / days`.
 
+Core saves the warning's forecast in the shared reminder payload. The Telegram formatter reads that snapshot. Account-wide invalidation covers loot and queue changes. The backfill migration marks lanes with pending warnings dirty so the worker rebuilds them through the same planner before delivery.
+
 ## Worker loop
 ```
 every 60s:
-  rows = select * from reminders where status='pending' and send_at <= now() limit 100 for update skip locked
-  for each: if profile.quiet or no chat id → skip (leave pending, re-check later) ; else send → status='sent'
+  refresh dirty lanes with regenerateReminders(client, { laneId })
+  claim up to 100 due pending or snoozed rows on clean lanes, earliest send_at first
+  filter out quiet or unlinked profiles before limiting the batch
+  coordinate claims across workers and only mark sent after Telegram confirms delivery
 ```
-Button callbacks: `started:<queueItemId>`, `snooze:<reminderId>`, `skip:<queueItemId>`. Each one updates the DB, calls core, regenerates reminders and edits the original message to show the result.
+All three buttons carry the delivered reminder ID. The callback transaction checks the linked private chat, message ID, recorded occurrence and current queue head. It records one result per delivered message. Telegram retries and double taps can repeat the acknowledgement or edit without repeating the mutation. A pending edit receipt survives a worker restart.
+
+The worker takes one two-minute lease at a time with `FOR UPDATE SKIP LOCKED` and processes up to 100 reminders per tick. Before sending it verifies the claim token, clean lane, linked chat and quiet setting again. A concurrent refresh defers replacement while the lease is active. After a confirmed send, the worker records the Telegram message ID against that claim. Failed sends back off from 30 seconds to one hour and respect longer Telegram retry intervals. A crash after Telegram accepts the send but before the database records success can produce a duplicate after lease expiry.
+
+Settings issues a random token valid for ten minutes and stores its SHA-256 digest. The worker consumes it once and binds a unique private chat. Only a service-role client can consume a link, claim work or apply a button. Worker tests scope claims to their throwaway owner so a local test run can coexist with linked developer accounts.
 
 ## Env
 
@@ -152,3 +170,14 @@ TELEGRAM_BOT_TOKEN=               # from @BotFather
 TELEGRAM_BOT_USERNAME=
 APP_URL=https://<your-vercel-app>.vercel.app
 ```
+
+## Production email (sign-in codes)
+
+Locally, emails go to the Mailpit inbox at http://127.0.0.1:54324 and never leave the machine. On the hosted Supabase project:
+
+1. **Sender.** Supabase's built-in email sender allows only a few emails an hour and is for testing. Under Authentication → Emails → SMTP Settings, connect a provider (Resend, Postmark, Amazon SES or Brevo all have free tiers). Use a sender address on a domain you own, and add the provider's SPF/DKIM DNS records so codes don't land in spam.
+2. **Templates.** Under Authentication → Emails → Templates, set both "Magic link" and "Confirm signup" to the contents of `supabase/templates/otp.html`, subject "Your BuilderQueue sign-in code". They must contain `{{ .Token }}`; the default templates send a link, which the sign-in page can't use.
+3. **Code settings.** Under Authentication → Providers → Email: OTP length 6, OTP expiry 600 seconds.
+4. **Rate limits.** Under Authentication → Rate Limits, raise "emails sent per hour" to what your SMTP plan allows.
+5. **URLs.** Set Site URL to the production domain (it appears in some Supabase emails).
+

@@ -42,6 +42,10 @@ The export is one JSON object. This describes the fields we use, based on `tests
 - Walls (ID `1000010`) never have builder lanes in our model. Ignore wall timers if they ever appear, but log them.
 - `1000097` has nested `types[].modules[]` with no timers (Crafted Defense style). Parse it without crashing and skip it for lanes.
 
+### Helper assignments
+
+The dashboard uses `helper_recurrent` to mark a job with Keep assigned enabled. A valid optional `helper_timer` reports seconds remaining in the current shift from the export timestamp. Match the Builder’s Apprentice only to Home Village builder jobs and the Lab Assistant only to laboratory jobs. A saved lane link requires a unique match on lane kind, item ID, from-level, and finish time. An absent or ambiguous signal leaves the assignment unavailable. The helper fields do not change the saved upgrade finish time.
+
 ### Worked example (sample fixture, export Mon 7 Dec 2026 14:01:25 IST)
 
 | Section | ID | lvl | timer (s) | Finishes (IST) | Flags |
@@ -88,3 +92,11 @@ Use a community data set. **Don't hand-write tables.** Options, in order of pref
 `pnpm data:sync` downloads the chosen source into `packages/core/data/static.json` with a version and date. Core builds a lookup `id → { name, category, levels: [{ level, cost, resource, durationSec, thRequired }] }`. Write a test that every ID with a timer in the fixture resolves to a name. If one doesn't, report it in `OPEN_QUESTIONS.md`.
 
 Costs and times can change with balance updates and seasonal boosts. Show a "data version" in the footer and let the user override cost and duration on a queue item.
+
+## Blacksmith priorities
+
+Equipment entries in `equipment[]` contribute owned item IDs and their saved levels. The installed Blacksmith level comes from building ID `1000070`. The export fixture does not contain Shiny, Glowy, or Starry Ore balances. The dashboard stores manually entered balances per account, with an empty field meaning unknown and an explicit zero preserved. The storage cap table comes from the [COC Wiki Blacksmith level table](https://cocwiki.com/buildings/blacksmith).
+
+Run `pnpm exec tsx scripts/sync-equipment.ts` to regenerate the pinned equipment cost catalog. It normalizes level prices from [Goblins Farm](https://github.com/GoblinsFarm/clash-of-clans-data) (CC BY 4.0, game build 19.32.5), cross-references names with the existing catalog's game IDs, and groups identical cost tables. Items without a verified export ID are unavailable in the picker.
+
+Equipment priorities have no duration or reminder. A stored goal is fulfilled when the latest export reports a level at or above its target. Fulfilled goals stay in storage so an import undo can reveal them again. The app keeps the reported ore balances until the user edits them.
