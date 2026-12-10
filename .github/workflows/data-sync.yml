@@ -1,0 +1,111 @@
+# Daily check for Clash of Clans data updates (new equipment, levels, Town Hall caps,
+# supercharges). Syncs ClashKingAssets (main) and GoblinsFarm/clash-of-clans-data (default
+# branch), and opens or updates one pull request only when the synced data changed.
+# The PR body is the summary from scripts/data-diff.ts plus the test result.
+# Repo setting needed: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests". See docs/OPEN_QUESTIONS.md (data update pipeline).
+name: Data sync
+on:
+  schedule:
+    - cron: "23 5 * * *" # daily, 05:23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: data-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Keep the committed data for the summary
+        run: |
+          mkdir -p "$RUNNER_TEMP/old"
+          cp packages/core/data/static.json packages/core/data/equipment.json "$RUNNER_TEMP/old/"
+
+      - name: Sync static data (ClashKingAssets main)
+        run: pnpm data:sync
+        env:
+          STATIC_COMMIT: main
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # After the static sync: equipment IDs are matched by name against static.json.
+      - name: Sync equipment ore costs (clash-of-clans-data default branch)
+        run: pnpm data:sync-equipment
+        env:
+          EQUIPMENT_REVISION: HEAD
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Did the data change?
+        id: changed
+        run: |
+          if git diff --quiet -- packages/core/data; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No data changes."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- packages/core/data
+          fi
+
+      # Tests may fail when an update breaks an assumption. The PR still opens, with the
+      # failure in its body, so the owner sees the update; the job then fails at the end.
+      - name: Test
+        id: test
+        if: steps.changed.outputs.changed == 'true'
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pnpm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Write the PR summary
+        if: steps.changed.outputs.changed == 'true'
+        env:
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "Automated data sync. Review the summary, then merge to update the site."
+            echo
+            pnpm exec tsx scripts/data-diff.ts \
+              --static "$RUNNER_TEMP/old/static.json" packages/core/data/static.json \
+              --equipment "$RUNNER_TEMP/old/equipment.json" packages/core/data/equipment.json
+            echo
+            echo "## Checks"
+            echo
+            if [ "$TEST_OUTCOME" = "success" ]; then
+              echo "- \`pnpm test\` passed."
+            else
+              echo "- ⚠️ \`pnpm test\` failed. Fix before merging ([run log]($RUN_URL))."
+              echo
+              echo '```'
+              grep -E "FAIL|AssertionError" "$RUNNER_TEMP/test.log" | head -40 || true
+              echo '```'
+            fi
+          } > "$RUNNER_TEMP/pr-body.md"
+          cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the pull request
+        if: steps.changed.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: data/sync
+          delete-branch: true
+          add-paths: packages/core/data/*.json
+          commit-message: "chore(data): sync static game data and equipment costs"
+          title: "chore(data): game data update"
+          body-path: ${{ runner.temp }}/pr-body.md
+
+      - name: Fail when tests failed
+        if: steps.test.outcome == 'failure'
+        run: |
+          echo "::error::pnpm test failed on the synced data; see the pull request."
+          exit 1

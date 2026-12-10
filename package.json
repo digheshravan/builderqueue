@@ -17,6 +17,8 @@
     "format": "prettier --write .",
     "db:migrate": "supabase migration up",
     "data:sync": "tsx scripts/sync-static.ts",
+    "data:sync-equipment": "tsx scripts/sync-equipment.ts",
+    "data:diff": "tsx scripts/data-diff.ts",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
     "db:reset": "supabase db reset",

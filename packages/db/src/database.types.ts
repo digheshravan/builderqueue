@@ -518,6 +518,34 @@ export type Database = {
           },
         ];
       };
+      unknown_items: {
+        Row: {
+          first_seen_at: string;
+          item_id: number;
+          last_seen_at: string;
+          notified_at: string | null;
+          section: string;
+          seen_count: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          first_seen_at?: string;
+          item_id: number;
+          last_seen_at?: string;
+          notified_at?: string | null;
+          section: string;
+          seen_count?: number;
+        };
+        Update: {
+          first_seen_at?: string;
+          item_id?: number;
+          last_seen_at?: string;
+          notified_at?: string | null;
+          section?: string;
+          seen_count?: number;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -612,6 +640,7 @@ export type Database = {
       disconnect_telegram: { Args: Record<PropertyKey, never>; Returns: undefined };
       issue_telegram_link: { Args: Record<PropertyKey, never>; Returns: string };
       lane_in_account: { Args: { p_account_id: string; p_lane_id: string }; Returns: boolean };
+      owner_telegram_chat: { Args: { p_email: string }; Returns: number };
       owns_account: { Args: { p_account_id: string }; Returns: boolean };
       owns_lane: { Args: { p_lane_id: string }; Returns: boolean };
       queue_item_in_account: {
@@ -636,6 +665,7 @@ export type Database = {
           outcome: string;
         }[];
       };
+      record_unknown_items: { Args: { p_items: Json }; Returns: undefined };
       reorder_queue: { Args: { p_ids: string[]; p_lane_id: string }; Returns: undefined };
       replace_lane_reminders: {
         Args: { p_lane: string; p_revision: number; p_rows: Json };

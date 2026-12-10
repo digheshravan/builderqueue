@@ -26,3 +26,4 @@ export { loadLoot, saveLoot } from "./loot";
 export { loadAccountAvailability, loadVillageAvailability } from "./availability";
 
 export * from "./blacksmith";
+export { recordUnknownItems } from "./unknownItems";

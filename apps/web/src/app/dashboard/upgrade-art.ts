@@ -25,6 +25,21 @@ export function heroArtworkByName(name: string): UpgradeArt | null {
     : null;
 }
 
+/**
+ * ClashKing's equipment icon path, derived from the synced name ("Rage Vial" →
+ * `equipment/rage_vial.webp`). Matches every indexed catalog entry, so equipment named by a
+ * data sync gets art with no catalog edit. Unknown IDs have no name, so no art (placeholder).
+ */
+export function equipmentArtPath(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_|_$/g, "");
+  return `equipment/${slug}.webp`;
+}
+
 // Insets exclude only measured transparent margins in the published PNGs.
 const fanKitInsets: Readonly<Partial<Record<string, string>>> = {
   NU4QCrKcMrEkjUT69DQQ: "37% 29% 19% 26%",
@@ -56,7 +71,9 @@ export function upgradeArtwork(
 ): UpgradeArt | null {
   const item = staticData.lookup(itemId);
   if (level === null || level < 1 || item?.village !== village) return null;
-  const research = researchArtwork[itemId];
+  const research =
+    researchArtwork[itemId] ??
+    (item.category === "equipment" ? equipmentArtPath(item.name) : undefined);
   if (research && (item.category === "equipment" || staticData.level(itemId, level))) {
     return { src: `${assetHost}/${research}`, kind: "portrait" };
   }

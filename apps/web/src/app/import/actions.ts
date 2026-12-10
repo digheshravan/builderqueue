@@ -1,9 +1,10 @@
 "use server";
 
-import { createImportService, type ImportSummary } from "@builderqueue/db";
-import { MAX_EXPORT_BYTES, type ImportDiff } from "@builderqueue/core";
+import { createImportService, recordUnknownItems, type ImportSummary } from "@builderqueue/db";
+import { MAX_EXPORT_BYTES, type ImportDiff, type UnknownItem } from "@builderqueue/core";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type ImportState =
@@ -40,6 +41,7 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
     return { status: "error", message, issues: (result.error.issues ?? []).slice(0, 10) };
   }
 
+  await logUnknownItems(result.unknownItems);
   revalidatePath("/", "layout");
   return {
     status: "ok",
@@ -49,4 +51,19 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
     warnings: result.warnings,
     diff: result.diff,
   };
+}
+
+/** Best effort: the import already succeeded, so a logging failure is only reported. */
+async function logUnknownItems(items: UnknownItem[]) {
+  if (items.length === 0) return;
+  const admin = createAdminClient();
+  if (!admin) {
+    console.warn("[import] SUPABASE_SERVICE_ROLE_KEY not set; unknown item IDs not logged.");
+    return;
+  }
+  try {
+    await recordUnknownItems(admin, items);
+  } catch (error) {
+    console.error("[import] couldn't log unknown item IDs:", (error as Error).message);
+  }
 }

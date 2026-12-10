@@ -25,7 +25,8 @@ test("equipment picker shows only owned equipment with levels available under bo
   expect(rage?.targets[0]).toEqual({ level: 9, cost: { shiny: 1800, glowy: 200, starry: 0 } });
   expect(rage?.targets[1]).toEqual({ level: 10, cost: { shiny: 3700, glowy: 200, starry: 0 } });
   expect(unlocked.options.some(({ id }) => id === 90000000)).toBe(false);
-  expect(unlocked.unsupported).toEqual([90000062, 90000063]);
+  // Shrinks when a data sync adds their ore costs; must never grow.
+  expect([90000062, 90000063]).toEqual(expect.arrayContaining(unlocked.unsupported));
 
   for (const parsed of [village(19, 1), village(8, 10)]) {
     expect(

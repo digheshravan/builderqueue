@@ -5,6 +5,7 @@ import { GrammyError } from "grammy";
 import type { Database } from "@builderqueue/db";
 import { createBot } from "./bot";
 import { tick } from "./scheduler";
+import { sendUnknownDigest } from "./unknown-digest";
 
 function required(name: string) {
   const value = process.env[name];
@@ -22,6 +23,9 @@ const client = createClient<Database>(
   },
 );
 const bot = createBot(required("TELEGRAM_BOT_TOKEN"), client, site.href);
+// Optional: the owner's account email. Enables the daily digest of unknown item IDs.
+const ownerEmail = process.env.OWNER_EMAIL || null;
+let digestCheckedAt = 0;
 const stop = new AbortController();
 function shutdown() {
   stop.abort();
@@ -43,6 +47,13 @@ async function schedule() {
       await tick(client, bot.api, site.href, () => stop.signal.aborted);
     } catch {
       console.error("[worker] scheduler tick failed");
+    }
+    // Check hourly; sendUnknownDigest itself sends at most once a day.
+    if (ownerEmail && Date.now() - digestCheckedAt >= 3600_000) {
+      digestCheckedAt = Date.now();
+      await sendUnknownDigest(client, bot.api, ownerEmail, new Date()).catch(() =>
+        console.error("[worker] unknown-item digest failed"),
+      );
     }
     await delay(Math.max(0, 60000 - (Date.now() - start)), undefined, {
       signal: stop.signal,

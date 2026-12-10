@@ -72,7 +72,10 @@ describe("static data covers the export", () => {
           missing.add(`${section}:${e.data}`);
       }
     }
-    expect([...missing].sort()).toEqual(["equipment:90000062", "equipment:90000063"]);
+    // May shrink when a data sync names them (that's the point of the sync), never grow.
+    expect(["equipment:90000062", "equipment:90000063"]).toEqual(
+      expect.arrayContaining([...missing]),
+    );
   });
 
   test("level convention: no export timer exceeds the full static duration", () => {

@@ -1,8 +1,22 @@
+/**
+ * pnpm data:sync-equipment — refreshes packages/core/data/equipment.json (ore costs) from
+ * GoblinsFarm/clash-of-clans-data. Run after `pnpm data:sync`: game IDs are matched by name
+ * against static.json.
+ *
+ * By default it re-syncs the revision recorded in the committed equipment.json. Override with
+ * EQUIPMENT_REVISION=<sha|branch|HEAD> (HEAD = the repo's default branch). Pass a local file
+ * path as the first argument to sync from a downloaded copy. The file is rewritten only when
+ * items or cost tables change.
+ */
+import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
+import { resolveCommit } from "./github-ref";
 
-const revision = "25ebfb777bf7aab497fc23873bc3fc2298f4cc39";
-const source = "https://github.com/GoblinsFarm/clash-of-clans-data";
-const url = `https://raw.githubusercontent.com/GoblinsFarm/clash-of-clans-data/${revision}/data/equipment.json`;
+const REPO = "GoblinsFarm/clash-of-clans-data";
+const FALLBACK_REVISION = "25ebfb777bf7aab497fc23873bc3fc2298f4cc39";
+const source = `https://github.com/${REPO}`;
+const output = new URL("../packages/core/data/equipment.json", import.meta.url);
 const ores = ["Shiny Ore", "Glowy Ore", "Starry Ore"] as const;
 
 interface SourceEquipment {
@@ -48,7 +62,21 @@ function readPrice(value: SourceEquipment["tables"][number]["records"][number]["
 
 async function main() {
   const localSource = process.argv[2];
-  const response = localSource ? null : await fetch(url);
+  const current = existsSync(output)
+    ? (JSON.parse(await readFile(output, "utf8")) as {
+        revision: string;
+        items: unknown;
+        tables: unknown;
+      })
+    : null;
+  const revision = await resolveCommit(
+    REPO,
+    process.env.EQUIPMENT_REVISION || current?.revision || FALLBACK_REVISION,
+  );
+  const url = `https://raw.githubusercontent.com/${REPO}/${revision}/data/equipment.json`;
+  const response = localSource
+    ? null
+    : await fetch(url, { headers: { "User-Agent": "builderqueue-data-sync" } });
   if (response && !response.ok) throw new Error(`Equipment data fetch failed: ${response.status}`);
   const data = (
     response ? await response.json() : JSON.parse(await readFile(localSource!, "utf8"))
@@ -100,7 +128,14 @@ async function main() {
   });
   const verifiedIds = new Set(items.flatMap((item) => (item.id === null ? [] : [item.id])));
   if (verifiedIds.size < 40) throw new Error("Insufficient matching game IDs");
-  const output = new URL("../packages/core/data/equipment.json", import.meta.url);
+  if (
+    current &&
+    isDeepStrictEqual(current.items, items) &&
+    isDeepStrictEqual(current.tables, tables)
+  ) {
+    console.log(`No equipment changes at ${REPO}@${revision.slice(0, 7)}; file left as is.`);
+    return;
+  }
   await writeFile(
     output,
     JSON.stringify({ source, revision, gameBuild: data.game_build, items, tables }) + "\n",

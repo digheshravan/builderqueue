@@ -1,4 +1,5 @@
 import {
+  findUnknownItems,
   forecast,
   parseExport,
   planReminders,
@@ -8,6 +9,7 @@ import {
   type LaneKind,
   type ReminderLane,
   type Resource,
+  type UnknownItem,
 } from "@builderqueue/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "./database.types";
@@ -44,6 +46,8 @@ export type ImportResult =
       nextFree: number | null;
       snapshotId: string | null;
       replay: boolean;
+      /** IDs missing from static data; the caller logs them with a service-role client. */
+      unknownItems: UnknownItem[];
     }
   | {
       ok: false;
@@ -257,6 +261,7 @@ export function createImportService(client: Client) {
         nextFree: builderFinishes.length ? Math.min(...builderFinishes) : null,
         snapshotId: row.snapshotId ?? null,
         replay,
+        unknownItems: findUnknownItems(village, staticData),
       };
     }
     return failure("The account changed during import. Please try again.", "concurrent_import");
