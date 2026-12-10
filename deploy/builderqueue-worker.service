@@ -1,0 +1,21 @@
+[Unit]
+Description=BuilderQueue Telegram worker
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=builderqueue
+WorkingDirectory=/opt/builderqueue/apps/worker
+EnvironmentFile=/etc/builderqueue/worker.env
+ExecStart=/usr/bin/node --import tsx src/index.ts
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

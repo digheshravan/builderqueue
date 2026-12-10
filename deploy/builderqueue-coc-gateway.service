@@ -1,0 +1,21 @@
+[Unit]
+Description=BuilderQueue Clash API gateway
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=builderqueue
+WorkingDirectory=/opt/builderqueue/apps/worker
+EnvironmentFile=/etc/builderqueue/coc-gateway.env
+ExecStart=/usr/bin/node --import tsx src/coc-gateway-entry.ts
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
