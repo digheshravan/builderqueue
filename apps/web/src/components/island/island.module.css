@@ -1,0 +1,31 @@
+.sky {
+  background: linear-gradient(170deg, #cadbdb, #e3ebe6 46%, #adc8c2);
+}
+.sky[data-night="true"] {
+  background: linear-gradient(170deg, #132735, #2d4d5a 55%, #233b45);
+}
+.horizon {
+  position: absolute;
+  inset: 16% -12% 4%;
+  background:
+    linear-gradient(177deg, transparent 55%, #789e9827 56%, transparent 67%),
+    radial-gradient(ellipse at 20% 45%, #ffffef80, transparent 48%),
+    radial-gradient(ellipse at 85% 72%, #e9f5e487, transparent 40%);
+}
+.sky[data-night="true"] .horizon {
+  opacity: 0.24;
+}
+.orb {
+  position: absolute;
+  top: 13%;
+  right: 16%;
+  width: clamp(1.65rem, 5vw, 4rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fbf1d4;
+  box-shadow: 0 0 3rem #faf0cda3;
+}
+.sky[data-night="true"] .orb {
+  background: #c5dedb;
+  box-shadow: 0 0 3rem #a7dbff66;
+}

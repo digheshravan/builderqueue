@@ -1,7 +1,7 @@
 "use server";
 
-import { importExport, type ImportSummary } from "@builderqueue/db";
-import { MAX_EXPORT_BYTES } from "@builderqueue/core";
+import { createImportService, type ImportSummary } from "@builderqueue/db";
+import { MAX_EXPORT_BYTES, type ImportDiff } from "@builderqueue/core";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -15,10 +15,11 @@ export type ImportState =
       accountId: string;
       summary: ImportSummary;
       warnings: string[];
+      diff?: ImportDiff;
     };
 
 export async function importAction(_prev: ImportState, formData: FormData): Promise<ImportState> {
-  await requireUser();
+  const user = await requireUser();
   const raw = formData.get("export");
   if (typeof raw !== "string" || raw.trim() === "") {
     return { status: "error", message: "Paste your export or choose a file first.", issues: [] };
@@ -28,7 +29,7 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
   }
 
   const supabase = await createClient();
-  const result = await importExport(supabase, raw.trim());
+  const result = await createImportService(supabase)(user.id, raw, { kind: "web" });
   if (!result.ok) {
     // Never echo DB internals to the browser.
     const message =
@@ -46,5 +47,6 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
     accountId: result.accountId,
     summary: result.summary,
     warnings: result.warnings,
+    diff: result.diff,
   };
 }

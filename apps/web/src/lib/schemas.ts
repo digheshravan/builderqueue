@@ -32,6 +32,7 @@ export const settingsSchema = z.object({
   wakeBufferMin: whole(0, 240, "Wake buffer"),
   warnHours: whole(1, 72, "Warn hours"),
   quiet: z.boolean(),
+  warnKinds: z.array(z.enum(["lab", "pet", "bb_builder"])).default([]),
 });
 
 export const builderCountSchema = z.object({
@@ -42,6 +43,7 @@ export const builderCountSchema = z.object({
 export const addSchema = z.object({
   accountId: z.uuid(),
   laneId: z.uuid(),
+  base: z.enum(["home", "builder"]).optional(),
   itemId: whole(1, 2_000_000_000, "Item"),
   targetLevel: whole(1, 1000, "Level"),
 });

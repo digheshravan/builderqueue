@@ -4,45 +4,48 @@ import {
   type DashboardStats,
   type Resource,
 } from "@builderqueue/core";
-import { TimeLeft } from "@/components/time-left";
 import { RESOURCE_LABEL } from "@/lib/labels";
 
-export function StatCards({ stats, now }: { stats: DashboardStats; now: number }) {
+export function StatCards({
+  stats,
+  showBuilderIdle = true,
+}: {
+  stats: DashboardStats;
+  showBuilderIdle?: boolean;
+}) {
   const loot = Object.entries(stats.loot) as [Resource, number][];
-  const next = stats.nextBuilderFreeSec;
   return (
-    <dl className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-      <Card label="Next builder free">
-        {next === null ? "–" : <TimeLeft at={now + next} now={now} />}
-      </Card>
-      <Card label="Lanes with a queue">
-        {stats.queuedLanes} / {stats.totalLanes}
-      </Card>
-      <Card label="Loot needed, 14 days">
-        {loot.length === 0 ? (
-          "–"
-        ) : (
-          <ul className="text-sm font-medium">
-            {loot.map(([resource, cost]) => (
-              <li key={resource}>
-                {formatCompact(cost)} {RESOURCE_LABEL[resource]}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-      <Card label="Idle builder time, 7 days">
-        {stats.idleBuilderSec === 0 ? "none" : formatDuration(stats.idleBuilderSec)}
-      </Card>
+    <dl className="grid gap-3 border-t border-border pt-4 min-[360px]:grid-cols-3 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
+      <div>
+        <dt className="text-xs leading-5 text-hero-muted">Lanes queued</dt>
+        <dd className="mt-1 font-semibold tabular-nums">
+          {stats.queuedLanes} / {stats.totalLanes}
+        </dd>
+      </div>
+      {showBuilderIdle && (
+        <div>
+          <dt className="text-xs leading-5 text-hero-muted">Builder idle · 7d</dt>
+          <dd className="mt-1 font-semibold tabular-nums">
+            {stats.idleBuilderSec === 0 ? "None" : formatDuration(stats.idleBuilderSec)}
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt className="text-xs leading-5 text-hero-muted">Loot needed · 14d</dt>
+        <dd className="mt-1 text-sm font-semibold tabular-nums">
+          {loot.length ? (
+            <ul className="space-y-0.5">
+              {loot.map(([resource, cost]) => (
+                <li key={resource}>
+                  {formatCompact(cost)} {RESOURCE_LABEL[resource]}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            "None queued"
+          )}
+        </dd>
+      </div>
     </dl>
-  );
-}
-
-function Card({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="rounded-lg border border-zinc-200 p-3 dark:border-zinc-800">
-      <dt className="text-xs text-zinc-500">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold tabular-nums">{children}</dd>
-    </div>
   );
 }

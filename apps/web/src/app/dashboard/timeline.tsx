@@ -1,37 +1,44 @@
-import { DAY_SEC } from "@builderqueue/core";
+export const priorityTones = [
+  { bar: "bg-sky-500", label: "bg-sky-500/15 text-sky-900 dark:text-sky-200" },
+  { bar: "bg-violet-500", label: "bg-violet-500/15 text-violet-900 dark:text-violet-200" },
+  { bar: "bg-orange-500", label: "bg-orange-500/15 text-orange-900 dark:text-orange-200" },
+];
 
-export const TIMELINE_SEC = 14 * DAY_SEC;
+export const currentTone = {
+  bar: "bg-emerald-500",
+  label: "bg-emerald-500/15 text-emerald-900 dark:text-emerald-200",
+};
 
-export interface Bar {
+interface Bar {
   startAt: number;
   endAt: number;
   label: string;
-  tone: "current" | "queued";
+  color: string;
 }
 
-/** Bars over the next 14 days. The same information is listed as text under it. */
-export function Timeline({ bars, now }: { bars: Bar[]; now: number }) {
-  const percent = (t: number) => Math.min(100, Math.max(0, ((t - now) / TIMELINE_SEC) * 100));
+/**
+ * The complete lane schedule. A minimum segment width keeps short jobs identifiable.
+ * One segment would fill the bar and read as finished, so the bar needs at least two.
+ */
+export function Timeline({ bars }: { bars: Bar[] }) {
+  const visible = bars.filter(({ startAt, endAt }) => endAt > startAt);
+  if (visible.length < 2) return null;
   return (
-    <div aria-hidden className="relative h-4 overflow-hidden rounded bg-zinc-100 dark:bg-zinc-900">
-      {bars.map((bar, i) => (
-        <div
-          key={i}
-          title={bar.label}
-          style={{
-            left: `${percent(bar.startAt)}%`,
-            width: `${percent(bar.endAt) - percent(bar.startAt)}%`,
-          }}
-          className={`absolute inset-y-0 border-r-2 border-white dark:border-zinc-950 ${
-            bar.tone === "current"
-              ? "bg-zinc-700 dark:bg-zinc-300"
-              : i % 2 === 0
-                ? "bg-sky-500"
-                : "bg-sky-300 dark:bg-sky-700"
-          }`}
-        />
-      ))}
-      <div className="absolute inset-y-0 left-1/2 w-px bg-zinc-400/60" />
+    <div aria-hidden className="space-y-1">
+      <div className="flex justify-between text-xs text-muted-foreground">
+        <span>Now</span>
+        <span>Plan ends</span>
+      </div>
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted">
+        {visible.map((bar) => (
+          <div
+            key={bar.label}
+            title={bar.label}
+            style={{ flex: `${bar.endAt - bar.startAt} 1 0` }}
+            className={`min-w-1.5 rounded-sm ${bar.color}`}
+          />
+        ))}
+      </div>
     </div>
   );
 }

@@ -12,7 +12,9 @@ export async function getProfile() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("profiles")
-    .select("timezone, sleep_start, sleep_end, wake_buffer_min, warn_hours, quiet")
+    .select(
+      "timezone, sleep_start, sleep_end, wake_buffer_min, warn_hours, warn_kinds, telegram_chat_id, quiet",
+    )
     .single();
   if (error) throw new Error(error.message);
   return data;

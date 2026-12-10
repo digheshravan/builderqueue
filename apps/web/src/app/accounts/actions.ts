@@ -33,6 +33,26 @@ export async function renameAccount(_prev: RenameState, formData: FormData): Pro
     .select("id");
   if (error || !data?.length) return { status: "error", message: "Couldn't rename that account." };
 
-  revalidatePath("/accounts");
+  revalidatePath("/", "layout");
   return { status: "ok", message: "Saved." };
+}
+
+export type DeleteState = { status: "idle" | "error"; message?: string };
+
+/** Deletes a village and everything under it (lanes, queue, reminders) via ON DELETE CASCADE. RLS limits it to the user's own. */
+export async function deleteAccount(accountId: string): Promise<DeleteState> {
+  await requireUser();
+  const parsed = z.uuid().safeParse(accountId);
+  if (!parsed.success) return { status: "error", message: "Unknown village." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("accounts")
+    .delete()
+    .eq("id", parsed.data)
+    .select("id");
+  if (error || !data?.length) return { status: "error", message: "Couldn't delete that village." };
+
+  revalidatePath("/", "layout");
+  return { status: "idle" };
 }

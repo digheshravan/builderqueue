@@ -1,18 +1,27 @@
 "use client";
 
-import { useActionState } from "react";
-import { saveBuilderCount, saveSettings, type SaveState } from "./actions";
+import { useActionState, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { fieldClass, labelClass } from "@/components/ui/form-styles";
+import { useOnline } from "@/lib/use-online";
+import {
+  connectTelegram,
+  disconnectTelegram,
+  saveBuilderCount,
+  saveSettings,
+  type SaveState,
+} from "./actions";
+import { TimezonePicker } from "./timezone-picker";
 
 const initial: SaveState = { status: "idle" };
-const input =
-  "rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-base dark:border-zinc-700";
-const button =
-  "rounded-md bg-zinc-900 px-4 py-2 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900";
 
 function Status({ state }: { state: SaveState }) {
   if (state.status === "idle") return null;
   return (
-    <p role="status" className={`text-sm ${state.status === "error" ? "text-red-600" : ""}`}>
+    <p
+      role={state.status === "error" ? "alert" : "status"}
+      className={`text-sm ${state.status === "error" ? "text-destructive" : "text-muted-foreground"}`}
+    >
       {state.message}
     </p>
   );
@@ -24,45 +33,59 @@ export interface SettingsValues {
   sleepEnd: string;
   wakeBufferMin: number;
   warnHours: number;
+  warnKinds: string[];
   quiet: boolean;
 }
 
-export function SettingsForm({ values, zones }: { values: SettingsValues; zones: string[] }) {
+export function SettingsForm({
+  values,
+  zones,
+  sleepIcon,
+}: {
+  values: SettingsValues;
+  zones: string[];
+  sleepIcon: ReactNode;
+}) {
   const [state, action, pending] = useActionState(saveSettings, initial);
-  // React resets a form after its action; the key re-seeds it with the saved values.
+  const online = useOnline();
   return (
-    <form key={JSON.stringify(values)} action={action} className="flex flex-col gap-4">
-      <label className="flex flex-col gap-1 text-sm">
-        Timezone
-        <input name="timezone" list="zones" defaultValue={values.timezone} className={input} />
-        <datalist id="zones">
-          {zones.map((z) => (
-            <option key={z} value={z} />
-          ))}
-        </datalist>
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Sleep from
-          <input
-            type="time"
-            name="sleepStart"
-            required
-            defaultValue={values.sleepStart}
-            className={input}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Sleep until
-          <input
-            type="time"
-            name="sleepEnd"
-            required
-            defaultValue={values.sleepEnd}
-            className={input}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
+    <form
+      key={JSON.stringify(values)}
+      action={action}
+      className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
+    >
+      <fieldset aria-labelledby="sleep-title" className="space-y-3">
+        <h2 id="sleep-title" className="flex items-center gap-3 text-lg font-semibold">
+          {sleepIcon} Quiet hours
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          No reminders in this range. Upgrades that finish during it are sent when it ends, plus the
+          wake buffer.
+        </p>
+        <TimezonePicker initial={values.timezone} zones={zones} />
+        <div className="grid grid-cols-2 gap-3">
+          <label className={labelClass}>
+            Quiet from
+            <input
+              type="time"
+              name="sleepStart"
+              required
+              defaultValue={values.sleepStart}
+              className={fieldClass}
+            />
+          </label>
+          <label className={labelClass}>
+            Quiet until
+            <input
+              type="time"
+              name="sleepEnd"
+              required
+              defaultValue={values.sleepEnd}
+              className={fieldClass}
+            />
+          </label>
+        </div>
+        <label className={labelClass}>
           Wake buffer (minutes)
           <input
             type="number"
@@ -71,10 +94,16 @@ export function SettingsForm({ values, zones }: { values: SettingsValues; zones:
             max={240}
             required
             defaultValue={values.wakeBufferMin}
-            className={input}
+            className={`${fieldClass} w-32`}
           />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
+      </fieldset>
+
+      <fieldset aria-labelledby="alerts-title" className="space-y-3 border-t border-border pt-4">
+        <h2 id="alerts-title" className="text-lg font-semibold">
+          Upgrade alerts
+        </h2>
+        <label className={labelClass}>
           Warn ahead (hours)
           <input
             type="number"
@@ -83,17 +112,43 @@ export function SettingsForm({ values, zones }: { values: SettingsValues; zones:
             max={72}
             required
             defaultValue={values.warnHours}
-            className={input}
+            className={`${fieldClass} w-32`}
           />
         </label>
-      </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" name="quiet" defaultChecked={values.quiet} className="size-5" />
-        Quiet: pause all alerts
-      </label>
-      <button type="submit" disabled={pending} className={`${button} self-start`}>
-        Save settings
-      </button>
+        <fieldset className="divide-y divide-border">
+          <legend className="mb-1 text-sm font-medium">Also warn before these lanes finish</legend>
+          {Object.entries({ lab: "Laboratory", pet: "Pet House", bb_builder: "Builder Base" }).map(
+            ([kind, label]) => (
+              <label
+                className="flex min-h-touch cursor-pointer items-center justify-between gap-3 text-sm"
+                key={kind}
+              >
+                {label}
+                <input
+                  type="checkbox"
+                  name="warnKinds"
+                  value={kind}
+                  defaultChecked={values.warnKinds.includes(kind)}
+                  className="size-5 accent-primary"
+                />
+              </label>
+            ),
+          )}
+        </fieldset>
+        <label className="flex min-h-touch cursor-pointer items-center justify-between gap-3 border-t border-border text-sm">
+          Pause all alerts
+          <input
+            type="checkbox"
+            name="quiet"
+            defaultChecked={values.quiet}
+            className="size-5 accent-primary"
+          />
+        </label>
+      </fieldset>
+
+      <Button type="submit" size="touch" disabled={pending || !online}>
+        {pending ? "Saving…" : "Save settings"}
+      </Button>
       <Status state={state} />
     </form>
   );
@@ -101,34 +156,59 @@ export function SettingsForm({ values, zones }: { values: SettingsValues; zones:
 
 export function BuilderCountForm({
   accountId,
-  nickname,
   count,
   running,
 }: {
   accountId: string;
-  nickname: string;
   count: number;
   running: number;
 }) {
   const [state, action, pending] = useActionState(saveBuilderCount, initial);
+  const online = useOnline();
   return (
-    <form key={count} action={action} className="flex flex-wrap items-end gap-3">
+    <form key={count} action={action} className="space-y-2">
       <input type="hidden" name="accountId" value={accountId} />
-      <label className="flex flex-col gap-1 text-sm">
-        {nickname}: builders ({running} busy)
-        <input
-          type="number"
-          name="count"
-          min={Math.max(1, running)}
-          max={20}
-          required
-          defaultValue={count}
-          className={`${input} w-28`}
-        />
-      </label>
-      <button type="submit" disabled={pending} className={button}>
-        Save
-      </button>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className={labelClass}>
+          Builder count ({running} busy)
+          <input
+            type="number"
+            name="count"
+            min={Math.max(1, running)}
+            max={20}
+            required
+            defaultValue={count}
+            className={`${fieldClass} w-24`}
+          />
+        </label>
+        <Button type="submit" variant="outline" size="touch" disabled={pending || !online}>
+          Save builder count
+        </Button>
+      </div>
+      <Status state={state} />
+    </form>
+  );
+}
+
+export function ConnectTelegramForm() {
+  const online = useOnline();
+  return (
+    <form action={connectTelegram}>
+      <Button type="submit" size="touch" disabled={!online}>
+        Connect Telegram
+      </Button>
+    </form>
+  );
+}
+
+export function DisconnectTelegramForm() {
+  const [state, action, pending] = useActionState(disconnectTelegram, initial);
+  const online = useOnline();
+  return (
+    <form action={action} className="space-y-2">
+      <Button type="submit" variant="outline" size="touch" disabled={pending || !online}>
+        {pending ? "Disconnecting…" : "Disconnect Telegram"}
+      </Button>
       <Status state={state} />
     </form>
   );
