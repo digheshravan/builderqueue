@@ -1,7 +1,13 @@
 "use server";
 
 import { createImportService, recordUnknownItems, type ImportSummary } from "@builderqueue/db";
-import { MAX_EXPORT_BYTES, type ImportDiff, type UnknownItem } from "@builderqueue/core";
+import {
+  findUnknownItems,
+  MAX_EXPORT_BYTES,
+  parseExport,
+  staticData,
+  type ImportDiff,
+} from "@builderqueue/core";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -31,6 +37,9 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
 
   const supabase = await createClient();
   const result = await createImportService(supabase)(user.id, raw, { kind: "web" });
+  // Log unknown IDs even when the import is refused (e.g. an older export): the IDs are still
+  // real game data the static file lacks.
+  await logUnknownItems(raw);
   if (!result.ok) {
     // Never echo DB internals to the browser.
     const message =
@@ -41,7 +50,6 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
     return { status: "error", message, issues: (result.error.issues ?? []).slice(0, 10) };
   }
 
-  await logUnknownItems(result.unknownItems);
   revalidatePath("/", "layout");
   return {
     status: "ok",
@@ -53,8 +61,10 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
   };
 }
 
-/** Best effort: the import already succeeded, so a logging failure is only reported. */
-async function logUnknownItems(items: UnknownItem[]) {
+/** Best effort: a logging failure never affects the import, it's only reported. */
+async function logUnknownItems(raw: string) {
+  const parsed = parseExport(raw);
+  const items = parsed.ok ? findUnknownItems(parsed.value, staticData) : [];
   if (items.length === 0) return;
   const admin = createAdminClient();
   if (!admin) {
