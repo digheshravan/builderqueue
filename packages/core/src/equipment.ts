@@ -93,3 +93,16 @@ export function equipmentPlan(
 }
 
 export type EquipmentPlan = ReturnType<typeof equipmentPlan>;
+
+/** Ore cost to reach each level, with the Blacksmith level that gates it; null if not in the catalog. */
+export function equipmentLevels(id: number) {
+  const item = catalog.get(id);
+  if (!item) return null;
+  const levels = (data.tables[item.table] ?? []).flatMap((row, i) => {
+    const [gate, shiny, glowy, starry] = row;
+    if (gate === undefined || shiny === undefined || glowy === undefined || starry === undefined)
+      return [];
+    return [{ level: i + 1, blacksmith: gate, cost: { shiny, glowy, starry } as OreCost }];
+  });
+  return { name: item.name, hero: item.hero, rarity: item.rarity, levels };
+}

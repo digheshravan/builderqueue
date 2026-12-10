@@ -5,7 +5,7 @@ import { TimeLeft } from "@/components/time-left";
 import { buttonVariants } from "@/components/ui/button";
 import { hallArtwork } from "./hall-art";
 import { HallImage } from "./hall-image";
-import { PlannerTabs } from "./planner-tabs";
+import { PlannerTabs, type PlannerTab } from "./planner-tabs";
 import { StatCards } from "./stat-cards";
 
 interface Props {
@@ -20,6 +20,8 @@ interface Props {
   nextFreeAt: number | null;
   now: number;
   stats: DashboardStats;
+  /** The planner tab being shown; Upgrades on the dashboard itself. */
+  current?: PlannerTab;
 }
 
 export function VillageHeader({
@@ -34,6 +36,7 @@ export function VillageHeader({
   nextFreeAt,
   now,
   stats,
+  current = "upgrades",
 }: Props) {
   const hall = village === "builder" ? "Builder Hall" : "Town Hall";
   const hallLabel = level === null ? hall : `${hall} ${level}`;
@@ -92,7 +95,7 @@ export function VillageHeader({
           Builder Base
         </Link>
       </nav>
-      {village === "home" && <PlannerTabs accountId={id} current="upgrades" />}
+      {village === "home" && <PlannerTabs accountId={id} current={current} />}
       <div className="grid items-center gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="grid grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)] items-center gap-4">
           <HallImage key={src ?? hall} src={src} label={hallLabel} />

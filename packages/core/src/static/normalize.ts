@@ -8,17 +8,22 @@ import type { Resource, StaticItem, StaticLevel, Village } from "./types";
  * - troops / spells / heroes / pets / guardians: `levels[i]` holds the cost and time to upgrade
  *   FROM that level to the next (`upgrade_cost`, `upgrade_time`; the max level has 0).
  *   Requirements (`required_townhall`, `required_lab_level`, ...) sit on the level they unlock.
+ * - helpers: `levels[i].upgrade_cost` is the gem cost to REACH that level (level 1 can be free),
+ *   with `boost_multiplier` (0 for helpers that don't speed up timers, e.g. the Alchemist).
  * We normalise everything to "cost/time to reach level L".
  */
 
 const TO_CATEGORIES = ["buildings", "traps"] as const;
 const FROM_CATEGORIES = ["troops", "spells", "heroes", "pets", "guardians"] as const;
-const NAME_ONLY_CATEGORIES = ["helpers", "equipment"] as const;
+const NAME_ONLY_CATEGORIES = ["equipment"] as const;
 
 type RawLevel = Record<string, unknown>;
 interface RawItem {
   _id?: unknown;
   name?: unknown;
+  type?: unknown;
+  production_building?: unknown;
+  seasonal_defenses?: unknown;
   village?: unknown;
   upgrade_resource?: unknown;
   levels?: unknown;
@@ -88,9 +93,41 @@ function levelsFrom(raw: RawLevel[], resource: Resource): StaticLevel[] {
   });
 }
 
+/** Supercharge data sits on a building's max level: `{ upgrade_resource, required_townhall, levels }`. */
+function superchargeOf(raw: RawLevel[]): StaticItem["supercharge"] {
+  for (const l of [...raw].reverse()) {
+    const sc = l.supercharge as Record<string, unknown> | undefined;
+    if (!sc || !Array.isArray(sc.levels)) continue;
+    const levels = (sc.levels as RawLevel[]).map((x, i) => ({
+      level: num(x.level) || i + 1,
+      cost: num(x.build_cost),
+      durationSec: num(x.build_time),
+    }));
+    if (levels.length)
+      return {
+        resource: toResource(sc.upgrade_resource),
+        thRequired: numOrNull(sc.required_townhall),
+        levels,
+      };
+  }
+  return undefined;
+}
+
+function levelsHelper(raw: RawLevel[], resource: Resource): StaticLevel[] {
+  return raw.map((l, i) => ({
+    level: num(l.level) || i + 1,
+    cost: num(l.upgrade_cost),
+    resource,
+    durationSec: 0,
+    thRequired: numOrNull(l.required_townhall),
+    requires: null,
+    boost: num(l.boost_multiplier),
+  }));
+}
+
 export function normalizeClashKing(raw: Record<string, unknown>): Record<string, StaticItem> {
   const items: Record<string, StaticItem> = {};
-  const add = (category: string, mode: "to" | "from" | "name") => {
+  const add = (category: string, mode: "to" | "from" | "helper" | "name") => {
     const list = raw[category];
     if (!Array.isArray(list)) return;
     for (const entry of list as RawItem[]) {
@@ -102,19 +139,61 @@ export function normalizeClashKing(raw: Record<string, unknown>): Record<string,
           ? levelsTo(rawLevels, resource)
           : mode === "from"
             ? levelsFrom(rawLevels, resource)
-            : [];
+            : mode === "helper"
+              ? levelsHelper(rawLevels, resource)
+              : [];
+      const group =
+        typeof entry.type === "string"
+          ? entry.type
+          : typeof entry.production_building === "string"
+            ? entry.production_building
+            : undefined;
       // First occurrence wins; IDs are global across villages in this source.
       items[String(entry._id)] ??= {
         id: entry._id,
         name: entry.name,
         category,
         village: toVillage(entry.village),
+        ...(group ? { group } : {}),
+        ...(mode === "to" && superchargeOf(rawLevels)
+          ? { supercharge: superchargeOf(rawLevels) }
+          : {}),
         levels,
       };
+      if (Array.isArray(entry.seasonal_defenses)) addCrafted(entry.seasonal_defenses as RawItem[]);
+    }
+  };
+  // Crafted Defenses (Crafting Station): each defense has modules with their own levels.
+  const addCrafted = (defenses: RawItem[]) => {
+    for (const def of defenses) {
+      if (typeof def?._id !== "number" || typeof def.name !== "string") continue;
+      items[String(def._id)] ??= {
+        id: def._id,
+        name: def.name,
+        category: "crafted_defenses",
+        village: "home",
+        levels: [],
+      };
+      const modules = Array.isArray((def as { modules?: unknown }).modules)
+        ? ((def as { modules: RawItem[] }).modules)
+        : [];
+      for (const m of modules) {
+        if (typeof m?._id !== "number" || typeof m.name !== "string") continue;
+        const raw = Array.isArray(m.levels) ? (m.levels as RawLevel[]) : [];
+        items[String(m._id)] ??= {
+          id: m._id,
+          name: m.name,
+          category: "crafted_modules",
+          village: "home",
+          parentId: def._id,
+          levels: levelsTo(raw, toResource(m.upgrade_resource)),
+        };
+      }
     }
   };
   TO_CATEGORIES.forEach((c) => add(c, "to"));
   FROM_CATEGORIES.forEach((c) => add(c, "from"));
+  add("helpers", "helper");
   NAME_ONLY_CATEGORIES.forEach((c) => add(c, "name"));
   return items;
 }

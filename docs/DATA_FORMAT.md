@@ -78,7 +78,7 @@ Use this table as the expected output in parser tests. Note the duplicate IDs (`
 | 28000xxx | Heroes |
 | 73000xxx | Pets |
 | 90000xxx | Hero equipment |
-| 93000xxx | Helpers (93000000 / 93000001 are probably Apprentice / Lab Assistant; verify) |
+| 93000xxx | Helpers: 93000000 Builder’s Apprentice, 93000001 Lab Assistant, 93000002 Alchemist (ClashKing). Static data keeps each level’s gem cost, TH requirement and speed multiplier |
 | 107000xxx | Guardians |
 
 Town Hall level = the `lvl` of the `1000001` entry. Builder Hall level = the `lvl` of `1000034` in `buildings2`. Home builder hut count = `cnt` of `1000015` (Builder's Hut) + `cnt` of `1000064` (B.O.B's Hut). The default builder count is `max(hut count, running home jobs)`, since temporary builders can exceed the huts.

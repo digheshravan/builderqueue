@@ -40,4 +40,6 @@ export * from "./coc-profile";
 export * from "./equipment";
 export * from "./walls";
 export * from "./speedups";
+export * from "./helpers";
+export * from "./progress";
 export { findUnknownItems, type UnknownItem } from "./unknown-items";

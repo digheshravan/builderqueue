@@ -3,12 +3,18 @@ import { buttonVariants } from "@/components/ui/button";
 
 const tabs = [
   { key: "upgrades", label: "Upgrades", href: (id: string) => `/dashboard?account=${id}` },
+  {
+    key: "progress",
+    label: "Progress",
+    href: (id: string) => `/dashboard/progress?account=${id}`,
+  },
   { key: "walls", label: "Walls", href: (id: string) => `/dashboard/walls?account=${id}` },
   {
     key: "speedups",
     label: "Speed-ups",
     href: (id: string) => `/dashboard/speedups?account=${id}`,
   },
+  { key: "helpers", label: "Helpers", href: (id: string) => `/dashboard/helpers?account=${id}` },
 ] as const;
 
 export type PlannerTab = (typeof tabs)[number]["key"];

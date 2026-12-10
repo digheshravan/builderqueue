@@ -37,6 +37,14 @@ test.skipIf(!env)(
           { account_id: main, kind: "builder", slot: 1, finish_at: iso(200) },
           { account_id: main, kind: "builder", slot: 2 },
           { account_id: main, kind: "helper", slot: 1, finish_at: iso(50) },
+          // The Alchemist only has a level: never shown as a timed lane.
+          {
+            account_id: main,
+            kind: "helper",
+            slot: 3,
+            current_item_id: 93000002,
+            current_from_level: 7,
+          },
           { account_id: alt, kind: "builder", slot: 1, finish_at: iso(100) },
           { account_id: alt, kind: "lab", slot: 1 },
         ])

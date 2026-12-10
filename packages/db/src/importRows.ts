@@ -1,5 +1,6 @@
 import {
   buildLanes,
+  helperSpeedsUpTimers,
   keepSlots,
   type Lane,
   type ParsedExport,
@@ -74,7 +75,9 @@ export function toImportRows(
   const rows: LaneRow[] = lanes.map((lane) => {
     if (lane.kind === "helper") {
       const h = helperLevel.get(lane.helperItemId!);
-      const cooling = h?.cooldownSec != null && h.cooldownSec > 0;
+      // Level-only helpers (the Alchemist) never get a time: no status, no reminders.
+      const timed = lane.helperItemId != null && helperSpeedsUpTimers(data, lane.helperItemId);
+      const cooling = timed && h?.cooldownSec != null && h.cooldownSec > 0;
       return {
         kind: lane.kind,
         slot: lane.slot,

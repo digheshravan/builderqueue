@@ -70,7 +70,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   const isPublic = PUBLIC_PATHS.some((p) => path === p || (p !== "/" && path.startsWith(`${p}/`)));
-  if (!signedIn && !isPublic && path !== "/island-preview" && !path.startsWith("/api/coc/")) {
+  if (!signedIn && !isPublic && !path.startsWith("/api/coc/")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

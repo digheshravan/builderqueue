@@ -22,6 +22,8 @@ export interface StaticLevel {
     building: "laboratory" | "pet_house" | "hero_hall" | "blacksmith";
     level: number;
   } | null;
+  /** Helpers only: speed multiplier from the source (`boost_multiplier`); 0 = doesn't speed up timers. */
+  boost?: number;
 }
 
 export interface StaticItem {
@@ -29,6 +31,18 @@ export interface StaticItem {
   name: string;
   category: string;
   village: Village;
+  /** Source sub-type: building `type` (Defense, Army, Resource, Wall, Worker…) or troop
+   * `production_building` (Barracks, Dark Barracks, Workshop, Squad Barracks). */
+  group?: string;
+  /** Crafted Defense modules only: the Crafted Defense they belong to. */
+  parentId?: number;
+  /** Buildings only: supercharge levels available once the building is at its max level. */
+  supercharge?: {
+    resource: Resource;
+    thRequired: number | null;
+    /** Cost and time to reach each supercharge level (1, 2, …). */
+    levels: { level: number; cost: number; durationSec: number }[];
+  };
   levels: StaticLevel[];
 }
 

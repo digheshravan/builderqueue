@@ -1,12 +1,4 @@
-import {
-  dashboardStats,
-  laneJobKey,
-  equipmentPlan,
-  MAX_QUEUE_PER_LANE,
-  scheduleLane,
-  staleQueueIds,
-  visibleLanes,
-} from "@builderqueue/core";
+import { laneJobKey, equipmentPlan, MAX_QUEUE_PER_LANE, staleQueueIds } from "@builderqueue/core";
 import {
   loadVillageAvailability,
   loadAccountPlan,
@@ -26,10 +18,10 @@ import { createClient } from "@/lib/supabase/server";
 import { AllVillages } from "./all-villages";
 import { HelpersStrip } from "./helpers-strip";
 import { LaneCard } from "./lane-card";
-import { groupDashboardQueue } from "./queue-groups";
 import { villageStations } from "./station-model";
 import { VillageHeader } from "./village-header";
 import { VillageStations } from "./village-stations";
+import { villageLanes } from "./village-lanes";
 import { heroArtworkByName, upgradeArtwork } from "./upgrade-art";
 
 export const metadata = { title: "Villages · BuilderQueue" };
@@ -82,21 +74,13 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
   );
 
   const village = base === "builder" ? "builder" : "home";
-  const hallLevel =
-    village === "builder"
-      ? (plan.parsed?.bhLevel ?? null)
-      : (plan.parsed?.thLevel ?? selected.th_level);
   const exportedAt = selected.last_export_at ? Date.parse(selected.last_export_at) / 1000 : null;
-  const lanes = visibleLanes(plan.lanes, plan.account.builderCount, now).filter((lane) =>
-    village === "builder"
-      ? lane.kind === "bb_builder" &&
-        (hallLevel !== null || lane.finishAt !== null || lane.queue.length > 0)
-      : lane.kind !== "bb_builder",
+  const { hallLevel, lanes, groups, queueLanes, builders, nextFreeAt, stats } = villageLanes(
+    plan,
+    village,
+    now,
+    selected.th_level,
   );
-  const groups = groupDashboardQueue(village, lanes, plan.parsed);
-  const queueLanes = [...groups.builders, ...groups.specialists];
-  const builders = groups.builders.map((lane) => ({ lane, ...scheduleLane(lane, now) }));
-  const nextFreeAt = builders.length ? Math.min(...builders.map(({ freeAt }) => freeAt)) : null;
   const nextPlannerLane = builders
     .filter(({ lane }) => lane.queue.length < MAX_QUEUE_PER_LANE)
     .sort((a, b) => a.endAt - b.endAt || a.lane.slot - b.lane.slot)[0]?.lane;
@@ -208,7 +192,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
         level={hallLevel}
         nextFreeAt={nextFreeAt}
         now={now}
-        stats={dashboardStats(queueLanes, now)}
+        stats={stats}
       />
 
       <VillageStations

@@ -1,4 +1,4 @@
-import { staticData, visibleLanes, type LaneKind } from "@builderqueue/core";
+import { helperSpeedsUpTimers, staticData, visibleLanes, type LaneKind } from "@builderqueue/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
@@ -20,7 +20,14 @@ export async function loadVillageAvailability(
     .throwOnError();
 
   return accounts.map((account) => {
-    const lanes = account.lanes.map((lane) => ({
+    // Level-only helpers (the Alchemist) have no timer to show; see the Helpers page for levels.
+    const timedLanes = account.lanes.filter(
+      (lane) =>
+        lane.kind !== "helper" ||
+        lane.current_item_id === null ||
+        helperSpeedsUpTimers(staticData, lane.current_item_id),
+    );
+    const lanes = timedLanes.map((lane) => ({
       id: lane.id,
       kind: lane.kind as LaneKind,
       slot: lane.slot,

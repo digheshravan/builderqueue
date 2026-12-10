@@ -166,7 +166,17 @@ describe("normalizeClashKing", () => {
         ],
       },
     ],
-    helpers: [{ _id: 3, name: "Helper", upgrade_resource: "Gems", levels: [{ level: 1 }] }],
+    helpers: [
+      {
+        _id: 3,
+        name: "Helper",
+        upgrade_resource: "Gems",
+        levels: [
+          { level: 1, upgrade_cost: 0, required_townhall: 9, boost_multiplier: 1 },
+          { level: 2, upgrade_cost: 500, required_townhall: 10, boost_multiplier: 2 },
+        ],
+      },
+    ],
     junk: [{ name: "no id" }],
   };
   const items = normalizeClashKing(raw);
@@ -193,8 +203,30 @@ describe("normalizeClashKing", () => {
     });
   });
 
-  test("name-only categories and junk", () => {
-    expect(items["3"]).toMatchObject({ name: "Helper", levels: [], village: "home" });
+  test("helpers keep gem cost to reach each level, TH requirement and boost", () => {
+    expect(items["3"]!.levels).toEqual([
+      {
+        level: 1,
+        cost: 0,
+        resource: "gems",
+        durationSec: 0,
+        thRequired: 9,
+        requires: null,
+        boost: 1,
+      },
+      {
+        level: 2,
+        cost: 500,
+        resource: "gems",
+        durationSec: 0,
+        thRequired: 10,
+        requires: null,
+        boost: 2,
+      },
+    ]);
+  });
+
+  test("junk entries are skipped", () => {
     expect(Object.keys(items)).toEqual(["1", "2", "3"]);
   });
 

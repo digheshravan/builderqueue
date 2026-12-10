@@ -42,6 +42,10 @@ export function Illustration({
             unoptimized
             referrerPolicy="no-referrer"
             style={art.inset ? { objectViewBox: `inset(${art.inset})` } : undefined}
+            // A cached image can finish before hydration, so onLoad never fires: check on mount.
+            ref={(img) => {
+              if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+            }}
             onLoad={() => setLoaded(true)}
             onError={() => setFailed(true)}
             className={`absolute inset-0 block size-full object-contain object-center ${loaded ? "" : "opacity-0"}`}

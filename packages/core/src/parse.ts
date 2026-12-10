@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type {
+  CraftedDefense,
   HelperState,
   ItemInstance,
   ParsedExport,
@@ -11,6 +12,7 @@ import type {
 export const MAX_EXPORT_BYTES = 1_000_000;
 
 const TOWN_HALL_ID = 1000001;
+const CRAFTING_STATION_ID = 1000097;
 const BUILDER_HALL_ID = 1000034;
 /** Builder's Hut and B.O.B's Hut each house one home builder. */
 const BUILDER_HUT_IDS = new Set([1000015, 1000064]);
@@ -49,6 +51,15 @@ const entrySchema = z.looseObject({
   types: z.array(z.unknown()).optional(),
 });
 type Entry = z.infer<typeof entrySchema>;
+// Crafting Station `types[]`: unknown shapes are dropped rather than failing the import.
+const craftedSchema = z
+  .array(
+    z.looseObject({
+      data: int.positive(),
+      modules: z.array(z.looseObject({ data: int.positive(), lvl: nonNeg })).catch([]),
+    }),
+  )
+  .catch([]);
 
 const sectionShape = Object.fromEntries(
   [...Object.keys(SECTIONS), "helpers"].map((k) => [k, z.array(entrySchema).optional()]),
@@ -209,6 +220,14 @@ function normalize(
     readyAt: exportedAt + (h.helper_cooldown ?? 0),
   }));
 
+  const station = ((data.buildings as Entry[] | undefined) ?? []).find(
+    (e) => e.data === CRAFTING_STATION_ID && e.types !== undefined,
+  );
+  const crafted: CraftedDefense[] = craftedSchema.parse(station?.types ?? []).map((t) => ({
+    itemId: t.data,
+    modules: t.modules.map((m) => ({ itemId: m.data, level: m.lvl })),
+  }));
+
   return {
     tag: data.tag,
     exportedAt,
@@ -218,6 +237,7 @@ function normalize(
     jobs,
     instances,
     helpers,
+    crafted,
     warnings,
   };
 }

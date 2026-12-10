@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PortalSkeleton } from "@/components/ui/portal-state";
 import { laneLabel } from "@/lib/labels";
 import { dashboardHelpers } from "../helper-assignment";
-import { PlannerHeader } from "../planner-header";
+import { AccountHeader } from "../account-header";
 import { loadPlannerVillage } from "../planner-data";
 import { PlannerUnavailable } from "../planner-unavailable";
 import { upgradeArtwork } from "../upgrade-art";
@@ -80,14 +80,7 @@ async function Speedups({ searchParams }: Pick<PageProps<"/dashboard/speedups">,
 
   return (
     <>
-      <PlannerHeader
-        accountId={plan.account.id}
-        nickname={plan.account.nickname}
-        title="Speed-ups"
-        current="speedups"
-        exportedAt={plan.parsed?.exportedAt ?? null}
-        timezone={timezone}
-      />
+      <AccountHeader plan={plan} now={now} timezone={timezone} current="speedups" />
       {plan.parsed ? (
         <SpeedupsView lanes={rows} helpers={helpers} now={now} timezone={timezone} />
       ) : (

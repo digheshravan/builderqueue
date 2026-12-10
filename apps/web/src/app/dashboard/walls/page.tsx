@@ -1,7 +1,7 @@
 import { HOME_WALL_ID, staticData, wallSummary } from "@builderqueue/core";
 import { Suspense } from "react";
 import { PortalSkeleton } from "@/components/ui/portal-state";
-import { PlannerHeader } from "../planner-header";
+import { AccountHeader } from "../account-header";
 import { loadPlannerVillage } from "../planner-data";
 import { PlannerUnavailable } from "../planner-unavailable";
 import { upgradeArtwork } from "../upgrade-art";
@@ -23,7 +23,7 @@ async function Walls({ searchParams }: Pick<PageProps<"/dashboard/walls">, "sear
   const { account } = await searchParams;
   const village = await loadPlannerVillage(account);
   if (!village) return <PlannerUnavailable />;
-  const { plan, loot, timezone } = village;
+  const { plan, loot, now, timezone } = village;
   const summary = plan.parsed ? wallSummary(plan.parsed, staticData) : null;
   const lowest = summary ? Math.min(...summary.groups.map((g) => g.level)) : 0;
   const art = summary
@@ -37,14 +37,7 @@ async function Walls({ searchParams }: Pick<PageProps<"/dashboard/walls">, "sear
 
   return (
     <>
-      <PlannerHeader
-        accountId={plan.account.id}
-        nickname={plan.account.nickname}
-        title="Walls"
-        current="walls"
-        exportedAt={plan.parsed?.exportedAt ?? null}
-        timezone={timezone}
-      />
+      <AccountHeader plan={plan} now={now} timezone={timezone} current="walls" />
       {summary ? (
         <WallPlanner
           summary={summary}

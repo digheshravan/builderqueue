@@ -44,6 +44,12 @@ export interface HelperState {
   readyAt: number;
 }
 
+/** A Crafted Defense on the Crafting Station (1000097) with its module levels. */
+export interface CraftedDefense {
+  itemId: number;
+  modules: { itemId: number; level: number }[];
+}
+
 export interface ParsedExport {
   tag: string;
   exportedAt: number;
@@ -54,6 +60,8 @@ export interface ParsedExport {
   jobs: RunningJob[];
   instances: ItemInstance[];
   helpers: HelperState[];
+  /** Crafted Defenses from the Crafting Station; absent in hand-built test exports. */
+  crafted?: CraftedDefense[];
   warnings: string[];
 }
 
