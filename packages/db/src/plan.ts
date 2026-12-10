@@ -18,6 +18,8 @@ export interface StoredPlanLane extends PlanLane<QueuedItem> {
   id: string;
   currentItemId: number | null;
   currentFromLevel: number | null;
+  /** Job key whose completion reminders the user turned off. */
+  mutedJob?: string | null;
 }
 
 export interface AccountPlan {
@@ -36,7 +38,7 @@ export async function loadAccountPlan(
   client: SupabaseClient<Database>,
   accountId: string,
 ): Promise<AccountPlan | null> {
-  const [{ data: account }, { data: lanes, error }] = await Promise.all([
+  const [{ data: account, error: accountError }, { data: lanes, error }] = await Promise.all([
     client
       .from("accounts")
       .select("id, tag, nickname, builder_count, raw_export")
@@ -44,11 +46,13 @@ export async function loadAccountPlan(
       .maybeSingle(),
     client
       .from("lanes")
-      .select("id, kind, slot, current_item_id, current_from_level, finish_at, queue_items(*)")
+      .select(
+        "id, kind, slot, current_item_id, current_from_level, finish_at, reminders_muted_job, queue_items(*)",
+      )
       .eq("account_id", accountId)
       .neq("kind", "helper"),
   ]);
-  if (error) throw new Error(error.message);
+  if (accountError || error) throw accountError ?? error;
   if (!account) return null;
   const parsed = parseExport(account.raw_export);
 
@@ -68,6 +72,7 @@ export async function loadAccountPlan(
         currentItemId: l.current_item_id,
         currentFromLevel: l.current_from_level,
         finishAt: seconds(l.finish_at),
+        mutedJob: l.reminders_muted_job,
         queue: l.queue_items
           .filter((q) => q.status === "queued")
           .sort((a, b) => a.position - b.position)
