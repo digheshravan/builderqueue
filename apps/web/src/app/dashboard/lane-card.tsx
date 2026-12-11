@@ -76,12 +76,11 @@ export function LaneCard({
             variant="comparison"
           />
           <div className="min-w-0 flex-1 space-y-1">
-            <span
-              className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${currentTone.label}`}
-            >
+            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden className={`size-2 rounded-full ${currentTone.bar}`} />
               Ongoing
             </span>
-            <p className="break-words text-sm font-semibold">
+            <p className="break-words text-sm font-medium">
               {currentName}
               {from !== null && (
                 <span className="font-normal text-muted-foreground">

@@ -39,7 +39,7 @@ export function ImportForm({ timezone }: { timezone: string }) {
         className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
       >
         <div>
-          <h2 className="text-lg font-semibold">From your game</h2>
+          <h2 className="text-lg font-medium">From your game</h2>
           <p id="export-help" className="mt-1 text-sm text-muted-foreground">
             In Clash of Clans, open Settings → More Settings → Data Export → Copy.
           </p>
@@ -120,7 +120,7 @@ function ImportResult({
       aria-labelledby="import-result"
       className="min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5"
     >
-      <h2 id="import-result" ref={heading} tabIndex={-1} className="font-semibold">
+      <h2 id="import-result" ref={heading} tabIndex={-1} className="font-medium">
         {state.created ? "Account added" : "Account updated"}
       </h2>
       <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -134,6 +134,12 @@ function ImportResult({
         <dd>
           {s.busyBuilders} of {s.totalBuilders}
         </dd>
+        {s.eventBuilder.busy && (
+          <>
+            <dt className="text-muted-foreground">Builder 7 (event)</dt>
+            <dd>{when(s.eventBuilder.finishAt)}</dd>
+          </>
+        )}
         <dt className="text-muted-foreground">Laboratory</dt>
         <dd>{when(s.lab.finishAt)}</dd>
         <dt className="text-muted-foreground">Pet House</dt>

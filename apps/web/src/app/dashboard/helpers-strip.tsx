@@ -19,7 +19,7 @@ export function HelpersStrip({
   const helpers = dashboardHelpers(parsed, lanes, now);
   return (
     <section className="space-y-2" aria-labelledby="helpers-title">
-      <h2 id="helpers-title" className="text-lg font-semibold tracking-tight">
+      <h2 id="helpers-title" className="text-lg font-medium tracking-tight">
         Helpers
       </h2>
       <ul className="grid grid-cols-2 items-stretch gap-3">
@@ -30,7 +30,7 @@ export function HelpersStrip({
                 <Illustration art={{ src: portrait, kind: "portrait" }} variant="comparison" />
               </div>
               <div className="min-w-0">
-                <h3 className="break-words text-sm font-semibold sm:text-base">{name}</h3>
+                <h3 className="break-words text-sm font-medium sm:text-base">{name}</h3>
                 <p className="text-xs text-muted-foreground">
                   {state && state.level > 0 ? `Level ${state.level}` : "Level unavailable"}
                 </p>

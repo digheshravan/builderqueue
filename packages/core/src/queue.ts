@@ -6,7 +6,7 @@ import type { LaneKind, ParsedExport } from "./types";
 
 export const MAX_QUEUE_PER_LANE = 3;
 
-export type QueueLaneKind = Exclude<LaneKind, "helper">;
+export type QueueLaneKind = Exclude<LaneKind, "helper" | "goblin">;
 
 /** One upgrade the picker can offer. Copies of the same item at the same level are one option. */
 export interface QueueOption {

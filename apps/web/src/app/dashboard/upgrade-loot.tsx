@@ -44,19 +44,19 @@ export function UpgradeLoot({
       <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3" aria-live="polite">
         <div className="col-span-2 sm:col-span-1">
           <dt className="text-muted-foreground">Remaining {label}</dt>
-          <dd className="break-words font-semibold tabular-nums">
+          <dd className="break-words font-medium tabular-nums">
             {remaining === null ? "—" : amount(remaining)}
           </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Current balance</dt>
-          <dd className="break-words font-semibold tabular-nums">
+          <dd className="break-words font-medium tabular-nums">
             {balance === null ? (editable ? "Not set" : "Unavailable") : amount(balance)}
           </dd>
         </div>
         <div>
           <dt className="text-muted-foreground">Upgrade cost</dt>
-          <dd className="break-words font-semibold tabular-nums">{amount(cost)}</dd>
+          <dd className="break-words font-medium tabular-nums">{amount(cost)}</dd>
         </div>
       </dl>
       {editable && <BalanceEditor accountId={accountId} resource={resource} balance={balance} />}
@@ -65,7 +65,7 @@ export function UpgradeLoot({
   if (inline) {
     return (
       <section aria-label="Upgrade loot" className="rounded-xl border border-border bg-background">
-        <p className="border-b border-border px-3 py-2 text-sm font-semibold">Upgrade loot</p>
+        <p className="border-b border-border px-3 py-2 text-sm font-medium">Upgrade loot</p>
         {contents}
       </section>
     );

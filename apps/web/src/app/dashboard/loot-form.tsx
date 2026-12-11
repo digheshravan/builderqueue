@@ -34,7 +34,7 @@ export function LootForm({
               key={key}
               className="grid min-w-0 grid-cols-3 gap-2 border-t border-border pt-2"
             >
-              <legend className="pr-2 text-sm font-semibold">{label}</legend>
+              <legend className="pr-2 text-sm font-medium">{label}</legend>
               {Object.entries({
                 [key]: "Balance",
                 [`${key}_rate`]: "Per day",

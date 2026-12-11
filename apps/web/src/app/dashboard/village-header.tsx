@@ -54,11 +54,11 @@ export function VillageHeader({
         <div className="min-w-0">
           <Link
             href="/dashboard"
-            className="inline-flex min-h-touch items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-touch items-center gap-1 text-sm font-medium text-muted-foreground transition-colors duration-[var(--motion-quick)] hover:text-foreground"
           >
             <ChevronLeft aria-hidden className="size-4" /> All villages
           </Link>
-          <h1 id="village-title" className="break-words text-4xl font-semibold tracking-tight">
+          <h1 id="village-title" className="break-words text-4xl font-medium tracking-tight">
             {nickname}
           </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-hero-muted">
@@ -102,7 +102,7 @@ export function VillageHeader({
         <div className="grid grid-cols-[minmax(5rem,9rem)_minmax(0,1fr)] items-center gap-4">
           <HallImage key={src ?? hall} src={src} label={hallLabel} />
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">{hallLabel}</h2>
+            <h2 className="text-2xl font-medium tracking-tight">{hallLabel}</h2>
             {level === null && (
               <p className="text-sm text-hero-muted">
                 {village === "builder"
@@ -113,7 +113,7 @@ export function VillageHeader({
             {nextFreeAt !== null && (
               <div className="mt-2">
                 <p className="text-xs text-hero-muted">Next builder</p>
-                <p className="text-lg font-semibold tabular-nums">
+                <p className="text-lg font-medium tabular-nums">
                   <TimeLeft at={nextFreeAt} now={now} done="Free now" />
                 </p>
               </div>

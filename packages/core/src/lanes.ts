@@ -38,11 +38,15 @@ export interface BuildLanesResult {
 
 const LABELS: Record<Exclude<LaneKind, "helper">, (slot: number, many: boolean) => string> = {
   builder: (s) => `Builder ${s}`,
+  goblin: () => `Builder ${MAX_HOME_BUILDERS + 1}`,
   lab: (s, many) => (many ? `Laboratory ${s}` : "Laboratory"),
   pet: (s, many) => (many ? `Pet House ${s}` : "Pet House"),
   bb_builder: (s) => `BB Builder ${s}`,
   bb_lab: () => "Star Laboratory",
 };
+
+/** Five Builder's Huts plus B.O.B.'s hut. The event builder comes on top, as its own lane. */
+export const MAX_HOME_BUILDERS = 6;
 
 const OTTO_OUTPOST_ID = 1000078;
 const BOTO_SHACK_ID = 1000047;
@@ -98,7 +102,10 @@ export function buildLanes(
   };
 
   const runningHome = parsed.jobs.filter((j) => j.laneKind === "builder").length;
-  const builderCount = options.builderCount ?? Math.max(parsed.hutCount, runningHome);
+  const builderCount = Math.max(
+    runningHome,
+    Math.min(MAX_HOME_BUILDERS, options.builderCount ?? parsed.hutCount),
+  );
   if (options.builderCount !== undefined && options.builderCount < runningHome) {
     warnings.push(
       `Builder count ${options.builderCount} is lower than the ${runningHome} running home upgrades; showing ${runningHome} lanes.`,
@@ -122,6 +129,8 @@ export function buildLanes(
   return {
     lanes: [
       ...group("builder", builderCount),
+      // Present only while the export has an `extra` job; never planned.
+      ...group("goblin", 0),
       ...group("lab", 1),
       ...group("pet", 1),
       ...group("bb_builder", bbCount),

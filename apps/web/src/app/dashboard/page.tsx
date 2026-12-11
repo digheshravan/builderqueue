@@ -126,7 +126,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="upgrade-queue-title" className="text-2xl font-semibold tracking-tight">
+            <h2 id="upgrade-queue-title" className="text-2xl font-medium tracking-tight">
               Upgrade queue
             </h2>
           </div>
@@ -155,7 +155,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
             ({ title, lanes: group }) =>
               group.length > 0 && (
                 <section key={title} className="space-y-2">
-                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <h3 className="text-lg font-medium">{title}</h3>
                   <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
                     {group.map((lane) => (
                       <LaneCard

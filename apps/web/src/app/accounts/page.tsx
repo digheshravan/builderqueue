@@ -15,7 +15,7 @@ export default function AccountsPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-9">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-4xl font-semibold tracking-tight">Accounts</h1>
+        <h1 className="text-4xl font-medium tracking-tight">Accounts</h1>
         <Link href="/import" className={buttonVariants({ variant: "outline", size: "touch" })}>
           Import an export
         </Link>

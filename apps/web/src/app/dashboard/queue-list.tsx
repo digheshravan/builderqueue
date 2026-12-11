@@ -227,7 +227,7 @@ function Row({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span
-                className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${priorityTones[priority - 1]?.label ?? priorityTones[0]!.label}`}
+                className={`inline-block rounded-md px-2 py-0.5 text-xs font-medium ${priorityTones[priority - 1]?.label ?? priorityTones[0]!.label}`}
               >
                 Priority {priority}
               </span>

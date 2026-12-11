@@ -1,3 +1,4 @@
+import { MAX_HOME_BUILDERS } from "./lanes";
 import type { Resource } from "./static/types";
 import type { LaneKind } from "./types";
 
@@ -60,7 +61,7 @@ export function visibleLanes<
   const inUse = new Set(
     builders.filter((l) => l.queue.length > 0 || (l.finishAt !== null && l.finishAt > now)),
   );
-  let spare = Math.max(0, builderCount - inUse.size);
+  let spare = Math.max(0, Math.min(MAX_HOME_BUILDERS, builderCount) - inUse.size);
   const shown = new Set<T>(inUse);
   for (const lane of builders) {
     if (!inUse.has(lane) && spare > 0) {
@@ -68,7 +69,10 @@ export function visibleLanes<
       spare -= 1;
     }
   }
-  return lanes.filter((l) => l.kind !== "builder" || shown.has(l));
+  // The event builder shows only while the latest export has it running.
+  return lanes.filter(
+    (l) => (l.kind !== "builder" || shown.has(l)) && (l.kind !== "goblin" || l.finishAt !== null),
+  );
 }
 
 export interface DashboardStats {

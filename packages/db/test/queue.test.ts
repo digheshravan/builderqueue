@@ -127,7 +127,7 @@ describe.skipIf(!env)("queue RPCs (local Supabase)", () => {
     expect(c.error?.message).toBe("account_not_found");
   });
 
-  test("a chosen builder count adds idle lanes and survives a re-import", async () => {
+  test("a chosen builder count is capped at six and survives a re-import", async () => {
     const count = async () => {
       const { data } = await a.client
         .from("accounts")
@@ -136,8 +136,9 @@ describe.skipIf(!env)("queue RPCs (local Supabase)", () => {
         .single();
       return data!.builder_count;
     };
-    await a.client.rpc("set_builder_count", { p_account_id: account, p_count: 8 });
-    expect(await laneId(8)).toBeTruthy();
+    // The event builder is its own lane, so a seventh main builder is refused.
+    const seven = await a.client.rpc("set_builder_count", { p_account_id: account, p_count: 7 });
+    expect(seven.error).not.toBeNull();
     await a.client.rpc("set_builder_count", { p_account_id: account, p_count: 5 });
     await importExport(a.client, fixtureText);
     expect(await count()).toBe(5);

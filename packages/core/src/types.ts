@@ -1,4 +1,5 @@
-export type LaneKind = "builder" | "lab" | "pet" | "bb_builder" | "bb_lab" | "helper";
+/** `goblin` is the temporary event builder: a home job the export flags `extra: true`. */
+export type LaneKind = "builder" | "goblin" | "lab" | "pet" | "bb_builder" | "bb_lab" | "helper";
 export type Village = "home" | "builder";
 
 export interface JobFlags {

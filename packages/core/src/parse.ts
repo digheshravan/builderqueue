@@ -183,7 +183,8 @@ function normalize(
         }
         jobs.push({
           section,
-          laneKind: meta.lane,
+          // A home builder job flagged `extra` runs on the event (goblin) builder, not a hut.
+          laneKind: meta.lane === "builder" && e.extra === true ? "goblin" : meta.lane,
           village: meta.village,
           itemId: e.data,
           fromLevel: level,

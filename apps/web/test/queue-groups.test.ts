@@ -31,7 +31,7 @@ test("shows six home builders and groups the two specialist lanes separately", (
   expect(groupDashboardQueue("builder", lanes, parsed.value).builders).toEqual([lanes.at(-1)]);
 });
 
-test("shows slot seven only with the matching export evidence and preserves locked specialists", () => {
+test("never shows an idle seventh main builder; preserves locked specialists", () => {
   const seventh = lane("builder", 7);
   const lab = lane("lab", 1);
   const pet = lane("pet", 1);
@@ -39,8 +39,9 @@ test("shows slot seven only with the matching export evidence and preserves lock
     builders: [],
     specialists: [],
   });
+  // Main builders are at most six: the event builder is its own "goblin" lane.
   const known = { ...parsed.value, hutCount: 7 };
-  expect(groupDashboardQueue("home", [seventh, lab, pet], known).builders).toEqual([seventh]);
+  expect(groupDashboardQueue("home", [seventh, lab, pet], known).builders).toEqual([]);
   expect(
     groupDashboardQueue("home", [{ ...lab, currentItemId: 4000132 }], null).specialists,
   ).toHaveLength(1);

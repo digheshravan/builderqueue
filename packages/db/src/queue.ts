@@ -40,7 +40,8 @@ export async function addQueueItemWithId(
     .select("kind, accounts(raw_export)")
     .eq("id", input.laneId)
     .maybeSingle();
-  if (!lane || lane.kind === "helper") return failed("lane_not_found");
+  // Helpers and the event (goblin) builder are never planned.
+  if (!lane || lane.kind === "helper" || lane.kind === "goblin") return failed("lane_not_found");
   const parsed = parseExport(lane.accounts?.raw_export);
   if (!parsed.ok) return { ok: false, message: "Re-import this account's export first." };
 

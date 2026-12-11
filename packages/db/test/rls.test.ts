@@ -36,7 +36,8 @@ describe.skipIf(!env)("database (local Supabase)", () => {
     expect(r.ok ? null : r.error).toBeNull();
     if (!r.ok) return;
     expect(r.created).toBe(true);
-    expect(r.summary.busyBuilders).toBe(7);
+    expect(r.summary.busyBuilders).toBe(6);
+    expect(r.summary.eventBuilder.busy).toBe(true);
     accountA = r.accountId;
 
     const { data: acc } = await a.client.from("accounts").select("*").eq("id", accountA).single();
@@ -44,7 +45,7 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       tag: "#LR829QJQP",
       nickname: "#LR829QJQP",
       th_level: 19,
-      builder_count: 7,
+      builder_count: 6,
     });
     expect(new Date(acc!.last_export_at!).toISOString()).toBe("2026-12-07T08:31:25.000Z");
 

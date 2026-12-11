@@ -47,7 +47,7 @@ describe("keepSlots", () => {
         : l,
     );
     const out = keepSlots(old, renumbered(boosted), idle);
-    for (let slot = 1; slot <= 7; slot++) {
+    for (let slot = 1; slot <= 6; slot++) {
       expect(builder(out, slot).itemId).toBe(builder(old, slot).itemId);
     }
     expect(builder(out, 5).finishAt).toBe(builder(boosted, 5).finishAt);
@@ -59,7 +59,7 @@ describe("keepSlots", () => {
     const next = old.map((l) => (l.kind === "builder" && l.slot === 1 ? started : l));
     const out = keepSlots(old, renumbered(next), idle);
     expect(builder(out, 1)).toEqual(started);
-    for (let slot = 2; slot <= 7; slot++) expect(builder(out, slot)).toEqual(builder(old, slot));
+    for (let slot = 2; slot <= 6; slot++) expect(builder(out, slot)).toEqual(builder(old, slot));
   });
 
   test("duplicate buildings pair by closest finish", () => {
@@ -76,9 +76,49 @@ describe("keepSlots", () => {
 
   test("a matched job above the new lane count keeps its slot", () => {
     const old = fixture();
-    const only = old.filter((l) => l.kind === "builder" && l.slot === 7);
+    const only = old.filter((l) => l.kind === "builder" && l.slot === 6);
     const out = keepSlots(old, [{ ...only[0]!, slot: 1 }], idle);
     expect(out).toEqual([idle("builder", 1), only[0]]);
+  });
+
+  test("a hut job saved above six moves down to a free slot", () => {
+    const job = (slot: number, itemId: number): SlotLane => ({
+      kind: "builder",
+      slot,
+      itemId,
+      fromLevel: 1,
+      finishAt: 1000 + itemId,
+    });
+    // Saved when the event builder was Builder 2: huts on 1 and 3–7.
+    const old = [
+      job(1, 1),
+      idle("builder", 2),
+      job(3, 3),
+      job(4, 4),
+      job(5, 5),
+      job(6, 6),
+      job(7, 7),
+    ];
+    const incoming = [1, 3, 4, 5, 6, 7].map((id, i) => job(i + 1, id));
+    const out = keepSlots(old, incoming, idle).filter((l) => l.kind === "builder");
+    expect(out.map((l) => [l.slot, l.itemId])).toEqual([
+      [1, 1],
+      [2, 7],
+      [3, 3],
+      [4, 4],
+      [5, 5],
+      [6, 6],
+    ]);
+  });
+
+  test("the goblin lane goes idle when the next export has no extra job", () => {
+    const old = fixture();
+    const next = old.filter((l) => l.kind !== "goblin");
+    const out = keepSlots(old, next, idle);
+    expect(out.find((l) => l.kind === "goblin")).toBeUndefined();
+    expect(out.filter((l) => l.kind === "builder")).toEqual(
+      old.filter((l) => l.kind === "builder"),
+    );
   });
 });
 

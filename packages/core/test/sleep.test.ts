@@ -25,10 +25,8 @@ describe("isInWindow", () => {
   });
 
   test("flags the fixture's 23:39 finish only for a window that covers it", () => {
-    const finish = parsedFixture()
-      .jobs.filter((j) => j.laneKind === "builder")
-      .map((j) => j.finishAt)
-      .sort((a, b) => a - b)[1]!;
+    // The 23:39 finish is the Multi-Gear Tower on the event (goblin) builder.
+    const finish = parsedFixture().jobs.find((j) => j.laneKind === "goblin")!.finishAt;
     expect(isInWindow(finish, ist)).toBe(false);
     expect(isInWindow(finish, night)).toBe(true);
   });

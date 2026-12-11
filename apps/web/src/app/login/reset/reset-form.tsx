@@ -32,7 +32,7 @@ export function ResetForm() {
     return (
       <form action={action} className="flex flex-col gap-3">
         <input type="hidden" name="intent" value="save" />
-        <h2 className="text-lg font-semibold">Choose a new password</h2>
+        <h2 className="text-lg font-medium">Choose a new password</h2>
         <PasswordField
           label="New password"
           autoComplete="new-password"

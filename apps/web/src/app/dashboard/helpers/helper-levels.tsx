@@ -33,7 +33,7 @@ export function HelperLevels({ helpers }: { helpers: HelperProgress[] }) {
     <section aria-labelledby="helper-levels-title" className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id="helper-levels-title" className="text-2xl font-semibold tracking-tight">
+          <h2 id="helper-levels-title" className="text-2xl font-medium tracking-tight">
             Helper levels
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -61,7 +61,7 @@ export function HelperLevels({ helpers }: { helpers: HelperProgress[] }) {
                 variant="comparison"
               />
               <div className="min-w-0 space-y-1">
-                <h3 className="font-semibold">{h.name}</h3>
+                <h3 className="font-medium">{h.name}</h3>
                 <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
                   {h.level > 0 ? (
                     <>
@@ -103,7 +103,7 @@ export function HelperLevels({ helpers }: { helpers: HelperProgress[] }) {
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-3 flex justify-between border-t border-border pt-2 text-sm font-semibold">
+                <p className="mt-3 flex justify-between border-t border-border pt-2 text-sm font-medium">
                   <span>To max</span>
                   <Gems amount={h.gemsToMax} />
                 </p>

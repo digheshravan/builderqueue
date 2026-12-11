@@ -6,6 +6,7 @@ import { laneAvailability, type VillageLane } from "./village-availability";
 
 const laneStyles = {
   builder: { Icon: Hammer, short: "B" },
+  goblin: { Icon: Hammer, short: "B7" },
   lab: { Icon: FlaskConical, short: "Lab" },
   pet: { Icon: PawPrint, short: "Pet" },
   bb_builder: { Icon: Pickaxe, short: "BB" },
@@ -30,9 +31,11 @@ export function LaneRing({
   const progress = "progress" in activity ? activity.progress : undefined;
   const label = lane.helperName ?? laneLabel(lane.kind, lane.slot);
   const shortLabel =
-    lane.kind === "lab" || lane.kind === "pet" || lane.kind === "bb_lab"
-      ? `${short}${lane.slot > 1 ? ` ${lane.slot}` : ""}`
-      : `${short}${lane.slot}`;
+    lane.kind === "goblin"
+      ? short
+      : lane.kind === "lab" || lane.kind === "pet" || lane.kind === "bb_lab"
+        ? `${short}${lane.slot > 1 ? ` ${lane.slot}` : ""}`
+        : `${short}${lane.slot}`;
   const status = ready
     ? lane.kind === "helper"
       ? "Ready"

@@ -40,7 +40,7 @@ const resourceSchema = z.enum([
   "unknown",
 ]);
 export const reminderPayloadSchema = z.object({
-  kind: z.enum(["builder", "lab", "pet", "bb_builder", "bb_lab", "helper"]),
+  kind: z.enum(["builder", "goblin", "lab", "pet", "bb_builder", "bb_lab", "helper"]),
   slot: z.number().int().positive(),
   currentItemId: z.number().int().nullable(),
   currentFromLevel: z.number().int().nullable().default(null),
@@ -92,6 +92,8 @@ export function planReminders(
   lootForecast?: { updatedAt: number; estimates: ReadonlyMap<string, LootEstimate> },
 ): ReminderDraft[] {
   if (lane.finishAt === null) return [];
+  // The event builder is shown for information only: no reminders.
+  if (lane.kind === "goblin") return [];
   if (lane.mutedJob && lane.mutedJob === laneJobKey(lane)) return [];
   const schedule = scheduleLane(lane, now);
   const finish = schedule.idle ? lane.finishAt : schedule.freeAt;

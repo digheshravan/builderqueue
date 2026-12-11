@@ -184,7 +184,7 @@ describe.skipIf(!env)("reminder regeneration (local Supabase)", () => {
       .eq("lanes.kind", "lab")
       .throwOnError();
     expect(new Set(data.map((r) => r.account_id)).size).toBe(2);
-    expect(await setBuilderCount(c, { accountId, count: 8 })).toEqual({ ok: true });
+    expect(await setBuilderCount(c, { accountId, count: 5 })).toEqual({ ok: true });
     const dirty = await c.from("lanes").select("id").eq("reminders_dirty", true).throwOnError();
     expect(dirty.data).toEqual([]);
   });

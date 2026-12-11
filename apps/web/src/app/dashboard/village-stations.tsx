@@ -59,7 +59,7 @@ export function VillageStations({
       }}
     >
       <section aria-labelledby="village-stations-title" className="space-y-3">
-        <h2 id="village-stations-title" className="text-2xl font-semibold tracking-tight">
+        <h2 id="village-stations-title" className="text-2xl font-medium tracking-tight">
           Village stations
         </h2>
 
@@ -69,7 +69,7 @@ export function VillageStations({
               const group = stations.filter((station) => station.group === id);
               return group.length ? (
                 <div key={id} className="space-y-2 pt-3 first:pt-0">
-                  <h3 className="font-semibold">{title}</h3>
+                  <h3 className="font-medium">{title}</h3>
                   <ul className="grid grid-cols-2 gap-2 min-[360px]:grid-cols-3">
                     {group.map((station) => (
                       <li key={station.id} className="min-w-0">
@@ -87,7 +87,7 @@ export function VillageStations({
                             art={station.art}
                             variant="station"
                           />
-                          <span className="break-words text-sm font-semibold">{station.name}</span>
+                          <span className="break-words text-sm font-medium">{station.name}</span>
                           {(station.level !== null || station.mixedLevels) && (
                             <span className="text-xs tabular-nums text-muted-foreground">
                               {station.building && (
@@ -97,6 +97,11 @@ export function VillageStations({
                                 </span>
                               )}
                               {station.mixedLevels ? "Levels vary" : `Level ${station.level}`}
+                            </span>
+                          )}
+                          {!station.planning && station.building && (
+                            <span className="text-xs text-muted-foreground">
+                              {station.building}
                             </span>
                           )}
                         </button>
@@ -114,7 +119,7 @@ export function VillageStations({
             <>
               <article id="station-current" className={`${panel} flex flex-col gap-4`}>
                 <div>
-                  <h3 className="text-sm font-semibold">Ongoing upgrade</h3>
+                  <h3 className="text-sm font-medium">Ongoing upgrade</h3>
                   <p className="text-sm text-muted-foreground">{selected.name}</p>
                 </div>
                 {current ? (
@@ -124,7 +129,7 @@ export function VillageStations({
                         <Illustration key={current.targetArt?.src} art={current.targetArt} />
                       </div>
                       <div className="min-w-0">
-                        <h4 className="break-words text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
+                        <h4 className="break-words text-xl font-medium leading-tight tracking-tight sm:text-2xl">
                           {current.name}
                         </h4>
                         {current.to !== null && (
@@ -146,13 +151,13 @@ export function VillageStations({
                     </div>
                     <dl className="border-t border-border pt-4">
                       <dt className="text-xs text-muted-foreground">Time remaining</dt>
-                      <dd className="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">
+                      <dd className="text-2xl font-medium tabular-nums tracking-tight sm:text-3xl">
                         <TimeLeft at={current.finishAt} now={now} done="Ready" />
                       </dd>
                       <dt className="mt-3 text-xs text-muted-foreground">Finishes</dt>
                       <dd className="text-sm">{formatLocal(current.finishAt, timeZone)}</dd>
                     </dl>
-                    {selected.laneId && reminders[selected.laneId] && (
+                    {selected.planning && selected.laneId && reminders[selected.laneId] && (
                       <ReminderToggle
                         key={`${selected.laneId}:${reminders[selected.laneId]!.jobKey}`}
                         laneId={selected.laneId}
@@ -174,15 +179,15 @@ export function VillageStations({
               <article id="station-next" className={`${panel} space-y-3 lg:col-span-2`}>
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold">Next upgrade</h3>
+                    <h3 className="text-sm font-medium">Next upgrade</h3>
                     <p className="text-sm text-muted-foreground">{selected.name}</p>
                   </div>
-                  {!next && selected.laneId && (
+                  {!next && selected.laneId && selected.planning && (
                     <Link
                       href={`/dashboard/queue?lane=${selected.laneId}`}
                       prefetch={false}
                       scroll={false}
-                      className={buttonVariants({ size: "touch" })}
+                      className={buttonVariants({ variant: "outline", size: "touch" })}
                     >
                       <Plus aria-hidden /> Plan upgrade
                     </Link>
@@ -191,7 +196,7 @@ export function VillageStations({
                 {next ? (
                   <div className="grid items-start gap-4 md:grid-cols-[minmax(220px,1fr)_minmax(0,1.5fr)]">
                     <div className="space-y-2">
-                      <h4 className="break-words text-xl font-semibold tracking-tight">
+                      <h4 className="break-words text-xl font-medium tracking-tight">
                         {next.name}
                       </h4>
                       <div className="flex items-center gap-3">
@@ -237,9 +242,11 @@ export function VillageStations({
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    {selected.laneId
-                      ? "No upgrade planned for this station."
-                      : "Equipment upgrades use ore in game."}
+                    {!selected.planning
+                      ? "Event builder from your export, shown for information. It can't be planned."
+                      : selected.laneId
+                        ? "No upgrade planned for this station."
+                        : "Equipment upgrades use ore in game."}
                   </p>
                 )}
               </article>

@@ -55,7 +55,7 @@ export function SettingsForm({
       className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5"
     >
       <fieldset aria-labelledby="sleep-title" className="space-y-3">
-        <h2 id="sleep-title" className="flex items-center gap-3 text-lg font-semibold">
+        <h2 id="sleep-title" className="flex items-center gap-3 text-lg font-medium">
           {sleepIcon} Quiet hours
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -100,7 +100,7 @@ export function SettingsForm({
       </fieldset>
 
       <fieldset aria-labelledby="alerts-title" className="space-y-3 border-t border-border pt-4">
-        <h2 id="alerts-title" className="text-lg font-semibold">
+        <h2 id="alerts-title" className="text-lg font-medium">
           Upgrade alerts
         </h2>
         <label className={labelClass}>

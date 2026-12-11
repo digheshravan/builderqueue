@@ -13,7 +13,7 @@ export default function ImportPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
       <header>
-        <h1 className="text-4xl font-semibold tracking-tight">Import village</h1>
+        <h1 className="text-4xl font-medium tracking-tight">Import village</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Add a village or refresh its upgrades and builder timers.
         </p>
@@ -40,7 +40,7 @@ async function AuthedImport() {
       >
         <div className="flex items-center gap-2">
           <BellRing aria-hidden className="size-5 text-primary" />
-          <h2 id="telegram-alerts" className="text-lg font-semibold">
+          <h2 id="telegram-alerts" className="text-lg font-medium">
             Alerts on Telegram
           </h2>
         </div>

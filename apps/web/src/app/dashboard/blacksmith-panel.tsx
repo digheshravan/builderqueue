@@ -123,7 +123,7 @@ export function BlacksmithPanel({ view, accountId }: { view: BlacksmithView; acc
     <>
       <article id="station-current" className={panel}>
         <div>
-          <h3 className="text-lg font-semibold">Ore reserves</h3>
+          <h3 className="text-lg font-medium">Ore reserves</h3>
           <p className="text-sm text-muted-foreground">Blacksmith level {view.blacksmith}</p>
         </div>
         <form key={JSON.stringify(view.balances)} onSubmit={updateBalances} className="space-y-3">
@@ -158,7 +158,7 @@ export function BlacksmithPanel({ view, accountId }: { view: BlacksmithView; acc
           className="space-y-2 border-t border-border pt-4"
         >
           <div className="flex items-baseline justify-between gap-2">
-            <h4 id="blacksmith-priorities-title" className="font-semibold">
+            <h4 id="blacksmith-priorities-title" className="font-medium">
               Priority order
             </h4>
             <p className="shrink-0 text-xs tabular-nums text-muted-foreground">
@@ -253,7 +253,7 @@ export function BlacksmithPanel({ view, accountId }: { view: BlacksmithView; acc
       <article id="station-next" className={`${panel} lg:col-span-2`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold">Next upgrade</h3>
+            <h3 className="text-lg font-medium">Next upgrade</h3>
             <p className="text-sm text-muted-foreground">Blacksmith equipment priorities</p>
           </div>
           <Button type="button" size="touch" disabled={atLimit} onClick={() => openPicker(null)}>
@@ -266,7 +266,7 @@ export function BlacksmithPanel({ view, accountId }: { view: BlacksmithView; acc
               <Illustration art={view.art[first.id] ?? null} variant="comparison" />
               <div>
                 <p className="text-xs text-muted-foreground">Priority #1</p>
-                <h4 className="text-xl font-semibold">{first.name}</h4>
+                <h4 className="text-xl font-medium">{first.name}</h4>
                 <p className="text-sm text-muted-foreground">
                   {first.current === null
                     ? `Target level ${first.target}`
@@ -293,7 +293,7 @@ export function BlacksmithPanel({ view, accountId }: { view: BlacksmithView; acc
         >
           <div className="space-y-4 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
-              <h3 id="blacksmith-picker-title" className="text-lg font-semibold">
+              <h3 id="blacksmith-picker-title" className="text-lg font-medium">
                 {editing === null ? "Add equipment upgrade" : "Edit equipment target"}
               </h3>
               <Button
@@ -366,7 +366,7 @@ function OreGoal({
         {needed.map((ore) => (
           <div key={ore} className="rounded-lg border border-border p-2">
             <dt className="text-xs text-muted-foreground">{labels[ore]}</dt>
-            <dd className="font-semibold tabular-nums">{format.format(cost[ore])} needed</dd>
+            <dd className="font-medium tabular-nums">{format.format(cost[ore])} needed</dd>
             <dd className="text-xs text-muted-foreground">
               {balances[ore] === null
                 ? "Balance not set"

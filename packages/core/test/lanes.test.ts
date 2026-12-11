@@ -12,12 +12,11 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
   const { lanes, warnings } = buildLanes(parsed, staticData);
   const of = (kind: string) => lanes.filter((l) => l.kind === kind);
 
-  test("7 busy home builders numbered by finish time", () => {
+  test("6 busy main builders numbered by finish time", () => {
     const builders = of("builder");
-    expect(builders.map((l) => l.label)).toEqual([1, 2, 3, 4, 5, 6, 7].map((n) => `Builder ${n}`));
+    expect(builders.map((l) => l.label)).toEqual([1, 2, 3, 4, 5, 6].map((n) => `Builder ${n}`));
     expect(builders.map((l) => l.current && ist(l.current.finishAt))).toEqual([
       "Sat 12 Dec, 08:17",
-      "Sat 12 Dec, 23:39",
       "Mon 14 Dec, 08:49",
       "Tue 15 Dec, 18:37",
       "Wed 16 Dec, 12:54",
@@ -26,15 +25,30 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
     ]);
     expect(builders.map((l) => l.current?.name)).toEqual([
       "Hero Hall",
-      "Multi-Gear Tower",
       "Elixir Storage",
       "Spiky Tower",
       "Firecracker Tower",
       "Elixir Storage",
       "Firecracker Tower",
     ]);
-    expect(builders[1]!.current!.flags.extra).toBe(true);
+    expect(builders.some((l) => l.current?.flags.extra)).toBe(false);
     expect(builders[0]!.current!.flags.helperRecurrent).toBe(true);
+  });
+
+  test("the extra job runs on the goblin lane, Builder 7", () => {
+    const goblin = of("goblin");
+    expect(goblin).toHaveLength(1);
+    expect(goblin[0]).toMatchObject({
+      key: "goblin:1",
+      label: "Builder 7",
+      current: { name: "Multi-Gear Tower", fromLevel: 3, toLevel: 4, flags: { extra: true } },
+    });
+    expect(ist(goblin[0]!.current!.finishAt)).toBe("Sat 12 Dec, 23:39");
+  });
+
+  test("no goblin lane without an extra job", () => {
+    const plain = { ...parsed, jobs: parsed.jobs.filter((j) => !j.flags.extra) };
+    expect(buildLanes(plain, staticData).lanes.some((l) => l.kind === "goblin")).toBe(false);
   });
 
   test("lab, pet and Builder Base lanes", () => {
@@ -67,9 +81,9 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
     ]);
   });
 
-  test("default builder count is max(huts, running) with no warnings", () => {
+  test("default builder count is the six huts with no warnings", () => {
     expect(parsed.hutCount).toBe(6);
-    expect(of("builder")).toHaveLength(7);
+    expect(of("builder")).toHaveLength(6);
     expect(warnings).toEqual([]);
   });
 
@@ -81,17 +95,20 @@ describe("buildLanes on the sample fixture (PRD F1 acceptance)", () => {
 describe("buildLanes options", () => {
   const parsed = parsedFixture();
 
-  test("extra builders show as idle lanes", () => {
+  test("main builders are capped at six", () => {
     const { lanes } = buildLanes(parsed, staticData, { builderCount: 9 });
-    const builders = lanes.filter((l) => l.kind === "builder");
-    expect(builders).toHaveLength(9);
-    expect(builders.slice(7).every((l) => l.current === null)).toBe(true);
+    expect(lanes.filter((l) => l.kind === "builder")).toHaveLength(6);
+    const few = { ...parsed, jobs: parsed.jobs.slice(0, 2), hutCount: 3 };
+    const idle = buildLanes(few, staticData, { builderCount: 5 }).lanes;
+    expect(idle.filter((l) => l.kind === "builder" && l.current === null).length).toBeGreaterThan(
+      0,
+    );
   });
 
   test("a builder count below the running jobs keeps every job and warns", () => {
     const { lanes, warnings } = buildLanes(parsed, staticData, { builderCount: 3 });
-    expect(lanes.filter((l) => l.kind === "builder")).toHaveLength(7);
-    expect(warnings[0]).toMatch(/lower than the 7 running/);
+    expect(lanes.filter((l) => l.kind === "builder")).toHaveLength(6);
+    expect(warnings[0]).toMatch(/lower than the 6 running/);
   });
 
   test("idle export still has lab, pet and BB lanes", () => {

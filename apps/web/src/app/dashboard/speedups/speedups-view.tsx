@@ -88,7 +88,7 @@ export function SpeedupsView({
     <>
       <section aria-labelledby="helpers-title" className="space-y-3">
         <div>
-          <h2 id="helpers-title" className="text-2xl font-semibold tracking-tight">
+          <h2 id="helpers-title" className="text-2xl font-medium tracking-tight">
             Helper predictions
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -143,7 +143,7 @@ function HelperPanel({
           <Illustration art={{ src: helper.portrait, kind: "portrait" }} variant="comparison" />
         </span>
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold">{helper.name}</h3>
+          <h3 className="text-lg font-medium">{helper.name}</h3>
           <p className="text-sm text-muted-foreground">
             {helper.level > 0
               ? `Level ${helper.level} · ${helper.level}h per shift`
@@ -272,7 +272,7 @@ function PotionPanel({ lanes, at }: { lanes: SpeedupLane[]; at: (sec: number) =>
   return (
     <section aria-labelledby="potions-title" className="space-y-3">
       <div>
-        <h2 id="potions-title" className="text-2xl font-semibold tracking-tight">
+        <h2 id="potions-title" className="text-2xl font-medium tracking-tight">
           Potion what-if
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -294,7 +294,7 @@ function PotionPanel({ lanes, at }: { lanes: SpeedupLane[]; at: (sec: number) =>
                   variant="comparison"
                 />
                 <div className="min-w-0">
-                  <h3 className="font-semibold">{p.name}</h3>
+                  <h3 className="font-medium">{p.name}</h3>
                   <p className="text-xs text-muted-foreground">{p.effect}</p>
                 </div>
               </div>
@@ -309,7 +309,7 @@ function PotionPanel({ lanes, at }: { lanes: SpeedupLane[]; at: (sec: number) =>
                   <Minus aria-hidden />
                 </Button>
                 <output
-                  className="min-w-8 text-center text-2xl font-semibold tabular-nums"
+                  className="min-w-8 text-center text-2xl font-medium tabular-nums"
                   aria-live="polite"
                 >
                   {n}
@@ -378,7 +378,7 @@ function PotionPanel({ lanes, at }: { lanes: SpeedupLane[]; at: (sec: number) =>
               <th scope="row" colSpan={3} className="py-2 text-left font-medium">
                 Total time saved
               </th>
-              <td className="py-2 text-right font-semibold tabular-nums">
+              <td className="py-2 text-right font-medium tabular-nums">
                 {hours(results.reduce((s, { r }) => s + r.savedSec, 0))}
               </td>
             </tr>

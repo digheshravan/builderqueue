@@ -175,7 +175,7 @@ export function normalizeClashKing(raw: Record<string, unknown>): Record<string,
         levels: [],
       };
       const modules = Array.isArray((def as { modules?: unknown }).modules)
-        ? ((def as { modules: RawItem[] }).modules)
+        ? (def as { modules: RawItem[] }).modules
         : [];
       for (const m of modules) {
         if (typeof m?._id !== "number" || typeof m.name !== "string") continue;

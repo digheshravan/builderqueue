@@ -11,9 +11,9 @@ export const IslandSelection = createContext<{
 export function SelectTimelineLane({ id, label }: { id: string; label: string }) {
   const selection = useContext(IslandSelection);
   if (!selection || selection.isSelectable?.(id) === false)
-    return <h3 className="font-semibold">{label}</h3>;
+    return <h3 className="font-medium">{label}</h3>;
   return (
-    <h3 className="font-semibold">
+    <h3 className="font-medium">
       <button
         type="button"
         aria-pressed={selection.selected === id}

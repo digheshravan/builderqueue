@@ -37,7 +37,7 @@ export const settingsSchema = z.object({
 
 export const builderCountSchema = z.object({
   accountId: z.uuid(),
-  count: whole(1, 20, "Builder count"),
+  count: whole(1, 6, "Builder count"),
 });
 
 export const addSchema = z.object({

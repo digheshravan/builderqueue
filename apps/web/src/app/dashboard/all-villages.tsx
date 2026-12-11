@@ -90,7 +90,7 @@ export function AllVillages({
     <>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">All villages</h1>
+          <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">All villages</h1>
           {villages.length > 0 && (
             <p className="mt-1.5 text-sm text-muted-foreground">Sorted by next free home builder</p>
           )}
@@ -147,7 +147,7 @@ export function AllVillages({
                       role="timer"
                       aria-labelledby={`next-builder-${village.id}`}
                       aria-live="off"
-                      className={`mt-1.5 text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl ${ready ? "text-primary" : ""}`}
+                      className={`mt-1.5 text-4xl font-medium tabular-nums tracking-tight sm:text-5xl ${ready ? "text-primary" : ""}`}
                     >
                       {remaining === null ? (
                         <span className="text-2xl">No builder lanes</span>
@@ -175,7 +175,7 @@ export function AllVillages({
                   {village.lanes.length > 0 ? (
                     <section aria-labelledby={`lanes-${village.id}`}>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <h3 id={`lanes-${village.id}`} className="text-sm font-semibold">
+                        <h3 id={`lanes-${village.id}`} className="text-sm font-medium">
                           Lanes
                         </h3>
                         {showProgress && (

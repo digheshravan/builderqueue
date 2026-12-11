@@ -11,7 +11,7 @@ export function PortalState({
 }) {
   return (
     <section className="rounded-xl border border-border bg-card px-4 py-5">
-      <Heading className="font-semibold">{title}</Heading>
+      <Heading className="font-medium">{title}</Heading>
       {children && <div className="mt-2 space-y-2 text-sm text-muted-foreground">{children}</div>}
     </section>
   );

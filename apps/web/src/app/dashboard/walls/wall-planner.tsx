@@ -73,7 +73,7 @@ export function WallPlanner({
         aria-labelledby="wall-summary-title"
         className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5"
       >
-        <h2 id="wall-summary-title" className="text-xl font-semibold tracking-tight">
+        <h2 id="wall-summary-title" className="text-xl font-medium tracking-tight">
           Your walls
         </h2>
         <dl className="grid grid-cols-3 gap-3">
@@ -139,7 +139,7 @@ export function WallPlanner({
         aria-labelledby="wall-plan-title"
         className="space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5"
       >
-        <h2 id="wall-plan-title" className="text-xl font-semibold tracking-tight">
+        <h2 id="wall-plan-title" className="text-xl font-medium tracking-tight">
           Plan with spare loot
         </h2>
         <div className="grid grid-cols-2 gap-3">
@@ -279,7 +279,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 rounded-lg bg-muted/40 p-3">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+      <dd className="text-xl font-medium tabular-nums">{value}</dd>
     </div>
   );
 }

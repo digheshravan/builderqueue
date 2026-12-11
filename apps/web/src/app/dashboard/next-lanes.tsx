@@ -25,7 +25,7 @@ export function NextLanes({
   return (
     <section className="space-y-3" aria-labelledby="availability-title">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 id="availability-title" className="text-lg font-semibold tracking-tight">
+        <h2 id="availability-title" className="text-lg font-medium tracking-tight">
           Next available lanes
         </h2>
         <Link
@@ -59,7 +59,7 @@ export function NextLanes({
                     <Icon aria-hidden className="size-4" />
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{title}</span>
+                    <span className="block text-sm font-medium">{title}</span>
                     <span className="block text-sm font-medium tabular-nums text-foreground">
                       <TimeLeft at={next.freeAt} now={now} done="Free now" />
                     </span>

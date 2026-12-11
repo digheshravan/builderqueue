@@ -31,8 +31,8 @@ export async function SiteHeader() {
         href="/"
         className={
           user
-            ? "hidden min-h-touch items-center font-semibold sm:inline-flex"
-            : "inline-flex min-h-touch items-center font-semibold"
+            ? "hidden min-h-touch items-center font-medium sm:inline-flex"
+            : "inline-flex min-h-touch items-center font-medium"
         }
       >
         BuilderQueue

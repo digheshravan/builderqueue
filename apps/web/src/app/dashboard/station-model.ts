@@ -25,6 +25,8 @@ export type Station = {
   /** The physical building behind a lane station when the name doesn't already say it. */
   building: string | null;
   group: "builders" | "specialists";
+  /** False for the event (goblin) builder: shown from the export, never planned. */
+  planning: boolean;
   level: number | null;
   mixedLevels: boolean;
   art: UpgradeArt | null;
@@ -52,6 +54,10 @@ const builderHall = 1000034;
 const ottoOutpost = 1000078;
 const botoShack = 1000047;
 const starLaboratory = 1000046;
+const goblinBuilderArt: UpgradeArt = {
+  src: "https://assets.clashk.ing/troops/goblin/portrait.webp",
+  kind: "portrait",
+};
 
 export function villageStations({
   village,
@@ -91,6 +97,7 @@ export function villageStations({
       name,
       building,
       group,
+      planning: true,
       level,
       mixedLevels: levels.size > 1,
       art: upgradeArtwork(village, itemId, level),
@@ -170,6 +177,25 @@ export function villageStations({
       isBob ? "B.O.B.’s Hut" : "Builder’s Hut",
     );
   });
+  // The event builder appears only while the latest export flags a job `extra`.
+  for (const lane of lanes) {
+    if (lane.kind !== "goblin" || lane.finishAt === null) continue;
+    const station = makeStation(
+      laneLabel(lane.kind, lane.slot),
+      "builders",
+      builderHut,
+      lane,
+      "Goblin Builder",
+    );
+    result.push({
+      ...station,
+      planning: false,
+      level: null,
+      mixedLevels: false,
+      art: goblinBuilderArt,
+      next: null,
+    });
+  }
   for (const lane of lanes) {
     const itemId = lane.kind === "lab" ? laboratory : lane.kind === "pet" ? petHouse : null;
     if (

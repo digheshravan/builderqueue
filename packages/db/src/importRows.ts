@@ -1,6 +1,7 @@
 import {
   buildLanes,
   helperSpeedsUpTimers,
+  MAX_HOME_BUILDERS,
   keepSlots,
   type Lane,
   type ParsedExport,
@@ -37,6 +38,8 @@ export interface ImportSummary {
   pet: { busy: boolean; finishAt: number | null };
   builderBase: { busy: number; total: number };
   starLab: { busy: boolean; finishAt: number | null };
+  /** Builder 7, the event (goblin) builder, when the export flags a job `extra`. */
+  eventBuilder: { busy: boolean; finishAt: number | null };
   helpers: number;
 }
 
@@ -51,10 +54,13 @@ function jobFlags(
 
 export const toIso = (epochSec: number) => new Date(epochSec * 1000).toISOString();
 
-/** Default builder count for a new account: max(huts incl. B.O.B, running home jobs). */
+/**
+ * Default builder count for a new account: huts incl. B.O.B (at most six), or more if more
+ * hut jobs run. The event builder (`extra`) is its own lane and never counted here.
+ */
 export function defaultBuilderCount(parsed: ParsedExport): number {
   const running = parsed.jobs.filter((j) => j.laneKind === "builder").length;
-  return Math.max(parsed.hutCount, running);
+  return Math.max(running, Math.min(MAX_HOME_BUILDERS, parsed.hutCount));
 }
 
 /**
@@ -69,7 +75,7 @@ export function toImportRows(
 ): ImportRows {
   const running = parsed.jobs.filter((j) => j.laneKind === "builder").length;
   const floor = opts.manualCount ? running : defaultBuilderCount(parsed);
-  const builderCount = Math.max(opts.builderCount ?? 0, floor);
+  const builderCount = Math.max(Math.min(MAX_HOME_BUILDERS, opts.builderCount ?? 0), floor);
   const { lanes, warnings } = buildLanes(parsed, data, { builderCount });
   const helperLevel = new Map(parsed.helpers.map((h) => [h.itemId, h]));
 
@@ -161,6 +167,7 @@ export function summarizeImport(parsed: ParsedExport, data: StaticData): ImportS
       total: of("bb_builder").length,
     },
     starLab: { busy: first("bb_lab") !== null, finishAt: first("bb_lab")?.finishAt ?? null },
+    eventBuilder: { busy: first("goblin") !== null, finishAt: first("goblin")?.finishAt ?? null },
     helpers: of("helper").length,
   };
 }

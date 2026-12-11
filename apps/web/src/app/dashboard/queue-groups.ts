@@ -1,4 +1,4 @@
-import type { ParsedExport, Village } from "@builderqueue/core";
+import { MAX_HOME_BUILDERS, type ParsedExport, type Village } from "@builderqueue/core";
 import type { StoredPlanLane } from "@builderqueue/db";
 
 export function groupDashboardQueue(
@@ -7,10 +7,10 @@ export function groupDashboardQueue(
   parsed: ParsedExport | null,
 ) {
   const builderKind = village === "builder" ? "bb_builder" : "builder";
-  // An increased configured count can create an idle saved seventh lane. Show it only when
-  // a seventh exported hut confirms it, or when it holds a running job or a queue: reminders
-  // are planned for those, so hiding them would make Telegram name a builder the site lacks.
-  const homeLimit = Math.min(7, Math.max(6, parsed?.hutCount ?? 0));
+  // Main home builders are at most six; the event builder is its own display-only lane. A
+  // saved lane past six still shows while it holds a running job or a queue, so Telegram never
+  // names a builder the site lacks.
+  const homeLimit = MAX_HOME_BUILDERS;
   const builders = lanes.filter(
     (lane) =>
       lane.kind === builderKind &&

@@ -100,9 +100,9 @@ export async function QueuePicker({
       )}
       <div>
         {sheet ? (
-          <h2 className="text-xl font-semibold">Queue next · {label}</h2>
+          <h2 className="text-xl font-medium">Queue next · {label}</h2>
         ) : (
-          <h1 className="text-3xl font-semibold tracking-tight">Queue next · {label}</h1>
+          <h1 className="text-3xl font-medium tracking-tight">Queue next · {label}</h1>
         )}
         <p className="text-sm text-muted-foreground">
           {plan.account.nickname} · starts{" "}

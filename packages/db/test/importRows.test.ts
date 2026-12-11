@@ -12,21 +12,22 @@ describe("toImportRows on the fixture", () => {
   test("account fields in UTC", () => {
     expect(rows.tag).toBe("#LR829QJQP");
     expect(rows.thLevel).toBe(19);
-    expect(rows.builderCount).toBe(7);
+    expect(rows.builderCount).toBe(6);
     expect(rows.exportedAt).toBe("2026-12-07T08:31:25.000Z"); // 14:01:25 IST
     expect(rows.warnings).toEqual([]);
   });
 
-  test("16 lanes: 7 builders, lab, pet, 3 BB, Star Laboratory, 3 helpers", () => {
+  test("16 lanes: 6 builders, Builder 7, lab, pet, 3 BB, Star Laboratory, 3 helpers", () => {
     const count = (k: string) => rows.lanes.filter((l) => l.kind === k).length;
     expect([
       count("builder"),
+      count("goblin"),
       count("lab"),
       count("pet"),
       count("bb_builder"),
       count("bb_lab"),
       count("helper"),
-    ]).toEqual([7, 1, 1, 3, 1, 3]);
+    ]).toEqual([6, 1, 1, 1, 3, 1, 3]);
   });
 
   test("builder 1 is the Hero Hall finishing 08:17:34 IST, stored as UTC", () => {
@@ -38,7 +39,14 @@ describe("toImportRows on the fixture", () => {
       finish_at: "2026-12-12T02:47:34.000Z",
       flags: { helper_recurrent: true },
     });
-    expect(rows.lanes[1]!.flags).toEqual({ extra: true });
+    expect(rows.lanes.find((l) => l.kind === "goblin")).toEqual({
+      kind: "goblin",
+      slot: 1,
+      current_item_id: 1000079,
+      current_from_level: 3,
+      finish_at: toIso(TS + 466713),
+      flags: { extra: true },
+    });
   });
 
   test("every busy lane's finish_at equals timestamp + timer", () => {
@@ -65,14 +73,15 @@ describe("toImportRows on the fixture", () => {
 
 describe("builder count", () => {
   const parsed = parsedFixture();
-  test("default is max(huts, running)", () => expect(defaultBuilderCount(parsed)).toBe(7));
-  test("a larger saved count is kept on re-import", () => {
+  test("default is the six huts; the event builder isn't counted", () =>
+    expect(defaultBuilderCount(parsed)).toBe(6));
+  test("a saved count above six is capped on re-import", () => {
     const rows = toImportRows(parsed, staticData, { builderCount: 9 });
-    expect(rows.builderCount).toBe(9);
-    expect(rows.lanes.filter((l) => l.kind === "builder")).toHaveLength(9);
+    expect(rows.builderCount).toBe(6);
+    expect(rows.lanes.filter((l) => l.kind === "builder")).toHaveLength(6);
   });
   test("a smaller saved count never hides running jobs", () => {
-    expect(toImportRows(parsed, staticData, { builderCount: 3 }).builderCount).toBe(7);
+    expect(toImportRows(parsed, staticData, { builderCount: 3 }).builderCount).toBe(6);
   });
 });
 
@@ -82,8 +91,9 @@ describe("summarizeImport (PRD F1)", () => {
       tag: "#LR829QJQP",
       thLevel: 19,
       exportedAt: TS,
-      busyBuilders: 7,
-      totalBuilders: 7,
+      busyBuilders: 6,
+      totalBuilders: 6,
+      eventBuilder: { busy: true, finishAt: TS + 466713 },
       lab: { busy: true, finishAt: TS + 219066 },
       pet: { busy: true, finishAt: TS + 78242 },
       builderBase: { busy: 1, total: 3 },

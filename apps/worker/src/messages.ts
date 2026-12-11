@@ -18,6 +18,8 @@ export function laneName(kind: string, slot: number, item: number | null) {
   switch (kind) {
     case "builder":
       return `Builder ${slot}`;
+    case "goblin":
+      return "Builder 7";
     case "bb_builder":
       return `Builder Base ${slot}`;
     case "bb_lab":

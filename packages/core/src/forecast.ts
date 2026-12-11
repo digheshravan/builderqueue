@@ -27,23 +27,35 @@ export function forecast(lanes: readonly PlanLane[], loot: LootSnapshot | null, 
   const result = new Map<string, LootEstimate>();
   if (!loot) return result;
   const events = [...lanes]
-    .sort((a,b) => a.kind.localeCompare(b.kind) || a.slot-b.slot)
-    .flatMap(lane => scheduleLane(lane,now).segments)
-    .sort((a,b) => a.startAt-b.startAt);
-  const spent = new Map<LootResource,number>();
-  for (const {item,startAt} of events) {
+    .sort((a, b) => a.kind.localeCompare(b.kind) || a.slot - b.slot)
+    .flatMap((lane) => scheduleLane(lane, now).segments)
+    .sort((a, b) => a.startAt - b.startAt);
+  const spent = new Map<LootResource, number>();
+  for (const { item, startAt } of events) {
     const resource = item.resource as LootResource;
     const balance = loot.balances[resource];
     if (!balance || balance.amount === null) continue;
-    const days = Math.max(0,startAt-loot.updatedAt)/DAY_SEC;
+    const days = Math.max(0, startAt - loot.updatedAt) / DAY_SEC;
     const earlier = spent.get(resource) ?? 0;
-    const projected = Math.max(0,Math.floor(Math.min(balance.capacity ?? Infinity,balance.amount + balance.rate*days-earlier)));
-    const shortfall = Math.max(0,item.cost-projected);
-    const exceedsCapacity = balance.capacity !== null && item.cost>balance.capacity;
-    result.set(item.id, {projected,shortfall,exceedsCapacity,
-      neededRate: shortfall && days && startAt > now && !exceedsCapacity ? Math.ceil((item.cost+earlier-balance.amount)/days) : null,
-      status: shortfall === 0 ? "green" : projected >= 0.8*item.cost ? "amber" : "red"});
-    spent.set(resource,earlier+item.cost);
+    const projected = Math.max(
+      0,
+      Math.floor(
+        Math.min(balance.capacity ?? Infinity, balance.amount + balance.rate * days - earlier),
+      ),
+    );
+    const shortfall = Math.max(0, item.cost - projected);
+    const exceedsCapacity = balance.capacity !== null && item.cost > balance.capacity;
+    result.set(item.id, {
+      projected,
+      shortfall,
+      exceedsCapacity,
+      neededRate:
+        shortfall && days && startAt > now && !exceedsCapacity
+          ? Math.ceil((item.cost + earlier - balance.amount) / days)
+          : null,
+      status: shortfall === 0 ? "green" : projected >= 0.8 * item.cost ? "amber" : "red",
+    });
+    spent.set(resource, earlier + item.cost);
   }
   return result;
 }

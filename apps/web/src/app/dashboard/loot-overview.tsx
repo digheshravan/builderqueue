@@ -29,7 +29,7 @@ export function LootOverview({
       aria-labelledby="loot-forecast-title"
       className="space-y-3 rounded-xl border border-border bg-card p-4"
     >
-      <h3 id="loot-forecast-title" className="font-semibold">
+      <h3 id="loot-forecast-title" className="font-medium">
         Loot forecast
       </h3>
       {hasLoot && queued > 0 ? (
@@ -37,7 +37,7 @@ export function LootOverview({
           {groups.map(({ title, count, color }) => (
             <div key={title} className="min-w-0 rounded-lg bg-background p-3">
               <dt className="text-xs font-medium text-muted-foreground">{title}</dt>
-              <dd className={`mt-1 text-xl font-semibold tabular-nums ${color}`}>{count}</dd>
+              <dd className={`mt-1 text-xl font-medium tabular-nums ${color}`}>{count}</dd>
             </div>
           ))}
         </dl>

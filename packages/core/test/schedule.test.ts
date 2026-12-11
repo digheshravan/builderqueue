@@ -68,12 +68,25 @@ describe("visibleLanes", () => {
 
   test("hides spare idle builder lanes but never busy or queued ones", () => {
     const idle = (slot: number): PlanLane => ({ kind: "builder", slot, finishAt: null, queue: [] });
-    const all = [...lanes(), idle(8), idle(9)];
-    expect(builders(visibleLanes(all, 8, now))).toBe(8);
-    expect(builders(visibleLanes(all, 3, now))).toBe(7);
-    const queued = [...lanes(), idle(8), { ...idle(9), queue: [item("a", 1)] }];
-    expect(visibleLanes(queued, 8, now).some((l) => l.kind === "builder" && l.slot === 9)).toBe(
-      true,
-    );
+    const busy = builders(lanes());
+    const all = [...lanes(), idle(busy + 1), idle(busy + 2)];
+    // Main builders are capped at six, but a busy or queued lane always shows.
+    expect(builders(visibleLanes(all, 9, now))).toBe(Math.max(busy, 6));
+    expect(builders(visibleLanes(all, 3, now))).toBe(busy);
+    const queued = [...lanes(), idle(busy + 1), { ...idle(busy + 2), queue: [item("a", 1)] }];
+    expect(
+      visibleLanes(queued, 6, now).some((l) => l.kind === "builder" && l.slot === busy + 2),
+    ).toBe(true);
+  });
+
+  test("the goblin lane shows only while it has a job", () => {
+    const goblin = (finishAt: number | null): PlanLane => ({
+      kind: "goblin",
+      slot: 1,
+      finishAt,
+      queue: [],
+    });
+    expect(visibleLanes([goblin(now + 60)], 6, now)).toHaveLength(1);
+    expect(visibleLanes([goblin(null)], 6, now)).toHaveLength(0);
   });
 });

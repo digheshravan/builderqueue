@@ -151,7 +151,9 @@ describe("parseExport on the sample fixture", () => {
 
   test("lane kinds follow the section rules", () => {
     const kinds = p.jobs.map((j) => j.laneKind);
-    expect(kinds.filter((k) => k === "builder")).toHaveLength(7);
+    expect(kinds.filter((k) => k === "builder")).toHaveLength(6);
+    // The `extra: true` Multi-Gear Tower runs on the event (goblin) builder.
+    expect(p.jobs.filter((j) => j.laneKind === "goblin").map((j) => j.itemId)).toEqual([1000079]);
     expect(kinds.filter((k) => k === "lab")).toHaveLength(1);
     expect(kinds.filter((k) => k === "pet")).toHaveLength(1);
     expect(kinds.filter((k) => k === "bb_builder")).toHaveLength(1);

@@ -1,3 +1,4 @@
+import { MAX_HOME_BUILDERS } from "./lanes";
 import type { LaneKind } from "./types";
 
 /**
@@ -128,6 +129,22 @@ export function reconcile<T extends SlotLane>(
       const slot = free.shift() ?? next++;
       placed.set(slot, { ...job, slot });
       diff.newUnplanned.push({ kind, slot, itemId: job.itemId, level: job.fromLevel + 1 });
+    }
+
+    if (kind === "builder") {
+      // Main builders are at most six. Accounts imported when the event builder counted as a
+      // hut can hold a job above six: move it to a free lower slot unless that lane has a queue.
+      const lowFree = Array.from({ length: MAX_HOME_BUILDERS }, (_, i) => i + 1).filter(
+        (s) => !placed.has(s),
+      );
+      for (const [slot, job] of [...placed].sort((a, b) => a[0] - b[0])) {
+        if (slot <= MAX_HOME_BUILDERS || !isBusy(job)) continue;
+        if (old.some((o) => o.slot === slot && o.head)) continue;
+        const target = lowFree.shift();
+        if (target === undefined) break;
+        placed.delete(slot);
+        placed.set(target, { ...job, slot: target });
+      }
     }
 
     const wanted = new Set([...rows.map((l) => l.slot), ...placed.keys()]);

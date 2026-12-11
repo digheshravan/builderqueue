@@ -54,51 +54,51 @@
 
 :root {
   color-scheme: light;
-  --background: #f5f7f8;
-  --foreground: #152226;
+  --background: #f7f8f9;
+  --foreground: #161a1d;
   --card: #ffffff;
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
   --primary: #126659;
   --primary-foreground: #fff;
-  --secondary: #e8eef0;
+  --secondary: #eef0f2;
   --secondary-foreground: var(--foreground);
-  --muted: #e8eef0;
-  --muted-foreground: #4a5a61;
-  --accent: #dcece8;
-  --accent-foreground: #124b42;
-  --border: #d4dce0;
-  --input: #718187;
+  --muted: #eef0f2;
+  --muted-foreground: #50585e;
+  --accent: #eceff1;
+  --accent-foreground: var(--foreground);
+  --border: #e5e7e9;
+  --input: #737b81;
   --ring: #087268;
   --destructive: #ac272f;
   --radius: 0.75rem;
-  --hero: #e3eeeb;
-  --hero-text: #142825;
-  --hero-muted: #435d58;
+  --hero: var(--card);
+  --hero-text: var(--foreground);
+  --hero-muted: var(--muted-foreground);
   --motion-quick: 160ms;
   --motion-settle: 280ms;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #101516;
-  --foreground: #ecf3f1;
-  --card: #171f21;
+  --background: #131415;
+  --foreground: #ececed;
+  --card: #1a1b1d;
   --primary: #71e0c8;
   --primary-foreground: #102722;
-  --secondary: #253135;
-  --muted: #253135;
-  --muted-foreground: #aabdc0;
-  --accent: #203d37;
-  --accent-foreground: #abf8e7;
-  --border: #344447;
-  --input: #75878a;
+  --secondary: #242527;
+  --muted: #242527;
+  --muted-foreground: #a3a5aa;
+  --accent: #26282a;
+  --accent-foreground: var(--foreground);
+  --border: #262729;
+  --input: #7a7e84;
   --ring: #70e0c8;
   --destructive: #ff98a0;
-  --hero: #192926;
-  --hero-text: #ecf7f4;
-  --hero-muted: #b1c9c2;
+  --hero: var(--card);
+  --hero-text: var(--foreground);
+  --hero-muted: var(--muted-foreground);
 }
 
 :root {
@@ -127,6 +127,10 @@
   html {
     @apply font-sans;
     scrollbar-gutter: stable;
+  }
+  /* Dark cards lift off the page with a faint top edge instead of a drop shadow. */
+  .dark :where(.bg-card.border, .bg-hero.border) {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
   }
   :where(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--ring);
@@ -253,4 +257,3 @@
     opacity: 1;
   }
 }
-

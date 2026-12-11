@@ -21,7 +21,7 @@ export const metadata = { title: "Settings · BuilderQueue" };
 export default function SettingsPage() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-9">
-      <h1 className="text-4xl font-semibold tracking-tight">Settings</h1>
+      <h1 className="text-4xl font-medium tracking-tight">Settings</h1>
       <Suspense fallback={<PortalSkeleton page label="Loading settings" />}>
         <Settings />
       </Suspense>
@@ -53,7 +53,7 @@ async function Settings() {
         <div className="flex items-center gap-3">
           <Settings2 aria-hidden className="size-5 text-muted-foreground" />
           <div>
-            <h2 id="appearance-title" className="font-semibold">
+            <h2 id="appearance-title" className="font-medium">
               Appearance
             </h2>
             <p className="text-sm text-muted-foreground">Light or dark theme on this device</p>
@@ -81,7 +81,7 @@ async function Settings() {
         aria-labelledby="telegram-title"
         className="scroll-mt-4 space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
       >
-        <h2 id="telegram-title" className="flex items-center gap-3 text-lg font-semibold">
+        <h2 id="telegram-title" className="flex items-center gap-3 text-lg font-medium">
           <Bell aria-hidden className="size-5 text-muted-foreground" /> Telegram
         </h2>
         {profile.telegram_chat_id ? (
@@ -109,7 +109,7 @@ async function Settings() {
         aria-labelledby="settings-villages"
         className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
       >
-        <h2 id="settings-villages" className="flex items-center gap-3 text-lg font-semibold">
+        <h2 id="settings-villages" className="flex items-center gap-3 text-lg font-medium">
           <Castle aria-hidden className="size-5 text-muted-foreground" /> Villages
         </h2>
         {accounts.length === 0 ? (
@@ -124,7 +124,7 @@ async function Settings() {
             {accounts.map((account) => (
               <li key={account.id} className="space-y-3 py-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                  <h3 className="font-semibold [overflow-wrap:anywhere]">{account.nickname}</h3>
+                  <h3 className="font-medium [overflow-wrap:anywhere]">{account.nickname}</h3>
                   <span className="font-mono text-xs text-muted-foreground">{account.tag}</span>
                 </div>
                 <BuilderCountForm

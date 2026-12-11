@@ -46,7 +46,7 @@ export function QueueSheet({ children }: { children: ReactNode }) {
           className="fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-border bg-background text-foreground shadow-2xl transition-transform duration-[var(--motion-settle)] data-ending-style:translate-y-full data-starting-style:translate-y-full sm:bottom-4 sm:rounded-2xl"
         >
           <div className="flex items-center justify-between gap-3 border-b border-border bg-card p-3 sm:px-5">
-            <Dialog.Title className="text-lg font-semibold tracking-tight">
+            <Dialog.Title className="text-lg font-medium tracking-tight">
               Choose an upgrade
             </Dialog.Title>
             <Dialog.Close

@@ -81,7 +81,7 @@ export function VillageProfile({ village, timezone }: { village: Village; timezo
         <div className="min-w-0">
           <h2
             id={`village-${village.id}`}
-            className="text-xl font-semibold tracking-tight [overflow-wrap:anywhere]"
+            className="text-xl font-medium tracking-tight [overflow-wrap:anywhere]"
           >
             {nickname}
           </h2>
@@ -113,7 +113,7 @@ export function VillageProfile({ village, timezone }: { village: Village; timezo
         )}
         {!result && (
           <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span aria-hidden className="h-2 w-8 animate-pulse rounded-full bg-muted" />
+            <span aria-hidden className="h-2 w-8 motion-safe:animate-pulse rounded-full bg-muted" />
             Loading Clash profile
           </p>
         )}

@@ -18,7 +18,7 @@ export function RetryPanel({
       role="alert"
       className="mx-auto my-4 w-full max-w-2xl space-y-3 rounded-xl border border-border bg-card p-4"
     >
-      <Heading className="font-semibold">{title}</Heading>
+      <Heading className="font-medium">{title}</Heading>
       <Button onClick={retry} disabled={!online} size="touch" variant="outline">
         Try again
       </Button>

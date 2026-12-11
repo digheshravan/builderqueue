@@ -126,7 +126,7 @@ function StepLine({
       <span
         className={
           supercharge
-            ? "inline-flex items-center gap-1 font-medium text-sky-400"
+            ? "inline-flex items-center gap-1 font-medium text-sky-700 dark:text-sky-400"
             : "text-muted-foreground"
         }
       >
@@ -213,12 +213,12 @@ function CopyRow({
             <p className="text-muted-foreground">No level data for this item</p>
           ) : (
             <>
-              <p className="flex items-center gap-1.5 text-emerald-500">
+              <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
                 <Check aria-hidden className="size-4" /> Fully upgraded
               </p>
               {supercharge.length > 0 && (
                 <div className="mt-1 w-fit space-y-1 rounded-lg border border-sky-400/40 bg-sky-400/10 px-2.5 py-1.5">
-                  <p className="text-xs font-semibold tracking-wide text-sky-400 uppercase">
+                  <p className="text-xs font-medium text-sky-700 dark:text-sky-400">
                     Supercharge available
                   </p>
                   {supercharge.map((s) => (
@@ -299,7 +299,7 @@ function Card({
       <header className="flex items-center gap-3 md:flex-col md:items-center md:text-center">
         <Illustration art={art} variant="comparison" />
         <div className="min-w-0 space-y-0.5">
-          <h3 className="font-semibold leading-tight">{title}</h3>
+          <h3 className="font-medium leading-tight">{title}</h3>
           {subtitle && <p className="text-xs text-muted-foreground">{subtitle}</p>}
           {remaining.upgrades > 0 && (
             <div className="space-y-0.5 pt-1 text-xs text-muted-foreground">
@@ -313,7 +313,7 @@ function Card({
             </div>
           )}
           {!hideSupercharges && supercharge && supercharge.upgrades > 0 && (
-            <div className="space-y-0.5 pt-1 text-xs text-sky-400">
+            <div className="space-y-0.5 pt-1 text-xs text-sky-700 dark:text-sky-400">
               <p className="flex items-center gap-1 md:justify-center">
                 <Zap aria-hidden className="size-3.5 fill-current" />
                 {supercharge.upgrades} supercharge{supercharge.upgrades === 1 ? "" : "s"}
@@ -455,7 +455,7 @@ export function ProgressView({
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <section aria-labelledby="progress-section-title" className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="progress-section-title" className="text-2xl font-semibold tracking-tight">
+              <h2 id="progress-section-title" className="text-2xl font-medium tracking-tight">
                 {section.label === "Crafted Def." ? "Crafted Defenses" : section.label}
               </h2>
               {sc.types > 0 && (
@@ -476,7 +476,7 @@ export function ProgressView({
               )}
             </div>
             {sc.types > 0 && hideSupercharges && (
-              <p className="flex items-center gap-1.5 text-sm text-sky-400">
+              <p className="flex items-center gap-1.5 text-sm text-sky-700 dark:text-sky-400">
                 <Zap aria-hidden className="size-4 fill-current" />
                 {sc.types} supercharge type{sc.types === 1 ? "" : "s"} available
               </p>
@@ -500,7 +500,7 @@ export function ProgressView({
             aria-labelledby="remaining-title"
             className="space-y-3 rounded-xl border border-border bg-card p-4 lg:sticky lg:top-4"
           >
-            <h2 id="remaining-title" className="text-lg font-semibold">
+            <h2 id="remaining-title" className="text-lg font-medium">
               Remaining
             </h2>
             {section.remaining.upgrades === 0 ? (
@@ -537,8 +537,8 @@ export function ProgressView({
             )}
             {!hideSupercharges && sc.upgrades > 0 && (
               <div className="space-y-2 border-t border-border pt-3">
-                <h3 className="flex items-center gap-1.5 font-semibold">
-                  <Zap aria-hidden className="size-4 fill-sky-400 text-sky-400" />
+                <h3 className="flex items-center gap-1.5 font-medium">
+                  <Zap aria-hidden className="size-4 fill-current text-sky-700 dark:text-sky-400" />
                   Supercharge
                 </h3>
                 <dl className="space-y-2 text-sm">
@@ -585,7 +585,7 @@ export function ProgressView({
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-xl border border-border bg-card p-6">
-      <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+      <h2 className="text-2xl font-medium tracking-tight">{title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">{children}</p>
     </section>
   );
