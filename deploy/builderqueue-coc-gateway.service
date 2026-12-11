@@ -2,6 +2,8 @@
 Description=BuilderQueue Clash API gateway
 Wants=network-online.target
 After=network-online.target
+# Keep restarting after repeated failures (security review M4).
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -9,13 +11,32 @@ User=builderqueue
 WorkingDirectory=/opt/builderqueue/apps/worker
 EnvironmentFile=/etc/builderqueue/coc-gateway.env
 ExecStart=/usr/bin/node --import tsx src/coc-gateway-entry.ts
-Restart=on-failure
+Restart=always
 RestartSec=10
 TimeoutStopSec=20
+# Hardening (security review M3): no new privileges, read-only system, no home dirs, no devices,
+# no kernel or cgroup changes, network limited to IPv4/IPv6 and local sockets.
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+UMask=0077
+MemoryMax=512M
 
 [Install]
 WantedBy=multi-user.target

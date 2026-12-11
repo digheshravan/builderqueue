@@ -69,6 +69,25 @@ export type Database = {
         };
         Relationships: [];
       };
+      auth_attempts: {
+        Row: {
+          at: string;
+          bucket: string;
+          id: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          at?: string;
+          bucket: string;
+          id?: never;
+        };
+        Update: {
+          at?: string;
+          bucket?: string;
+          id?: never;
+        };
+        Relationships: [];
+      };
       blacksmith_plans: {
         Row: {
           account_id: string;
@@ -586,6 +605,10 @@ export type Database = {
           p_reminder: string;
         };
         Returns: Json;
+      };
+      auth_rate_check: {
+        Args: { p_bucket: string; p_max: number; p_window_sec: number };
+        Returns: boolean;
       };
       claim_coc_profile_refresh: { Args: { p_now: string; p_tag: string }; Returns: boolean };
       claim_coc_verification: { Args: { p_user: string }; Returns: boolean };

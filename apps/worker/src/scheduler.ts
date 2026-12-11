@@ -71,15 +71,25 @@ export async function deliver(client: Client, api: Transport, site: string, row:
     await finish({});
     return;
   }
-  let messageId: number;
+  let rendered: ReturnType<typeof renderReminder>;
   try {
-    const { text, keyboard } = renderReminder(
+    rendered = renderReminder(
       row,
       context.timezone,
       // Always name the village: people with several accounts need to know which one.
       `[${context.nickname}] `,
       site,
     );
+  } catch {
+    // A payload that can't be read will never become readable: cancel it instead of retrying,
+    // so bad rows can't hold up everyone else's reminders.
+    await finish({ status: "cancelled" });
+    console.warn("[worker] unreadable reminder cancelled", row.id);
+    return;
+  }
+  let messageId: number;
+  try {
+    const { text, keyboard } = rendered;
     const message = await api.sendMessage(context.chat_id, text, { reply_markup: keyboard });
     messageId = message.message_id;
   } catch (error) {

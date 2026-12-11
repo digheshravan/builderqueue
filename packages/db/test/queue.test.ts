@@ -158,7 +158,7 @@ describe.skipIf(!env)("queue RPCs (local Supabase)", () => {
       [two, one],
     ] as const) {
       const { current_item_id, current_from_level, finish_at } = row(other);
-      await a.client
+      await adminClient(env!)
         .from("lanes")
         .update({ current_item_id, current_from_level, finish_at })
         .eq("id", id);

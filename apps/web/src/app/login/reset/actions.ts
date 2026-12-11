@@ -9,12 +9,24 @@ import {
   newPasswordSchema,
   type AuthState,
 } from "@/lib/auth-schemas";
+import {
+  allowAuthAttempt,
+  HUMAN_CHECK_FAILED,
+  passesHumanCheck,
+  RATE_LIMITED,
+} from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 
 /** Step 1: email a reset code. The answer is the same whether or not the account exists. */
 export async function sendResetCode(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = emailSchema.safeParse(String(formData.get("email") ?? ""));
   if (!email.success) return { step: "form", status: "error", message: firstIssue(email.error) };
+  // "Send a new code" on the code step comes here too; keep the user on that step if refused.
+  const step = formData.get("intent") === "resend" ? "code" : "form";
+  if (!(await passesHumanCheck(formData)))
+    return { step, email: email.data, status: "error", message: HUMAN_CHECK_FAILED };
+  if (!(await allowAuthAttempt("email", email.data)))
+    return { step, email: email.data, status: "error", message: RATE_LIMITED };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email.data);
@@ -40,6 +52,8 @@ export async function verifyResetCode(_prev: AuthState, formData: FormData): Pro
   const code = codeSchema.safeParse(String(formData.get("code") ?? ""));
   if (!code.success)
     return { step: "code", email: email.data, status: "error", message: firstIssue(code.error) };
+  if (!(await allowAuthAttempt("verify", email.data)))
+    return { step: "code", email: email.data, status: "error", message: RATE_LIMITED };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({

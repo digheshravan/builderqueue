@@ -1,4 +1,4 @@
-import { Bell, Castle, Moon, Settings2 } from "lucide-react";
+import { Bell, Castle, Moon, Settings2, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeSwitch } from "@/components/theme-switch";
@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   BuilderCountForm,
   ConnectTelegramForm,
+  DeleteAccountForm,
   DisconnectTelegramForm,
   SettingsForm,
 } from "./forms";
@@ -153,6 +154,20 @@ async function Settings() {
             Manage accounts
           </Link>
         )}
+      </section>
+
+      <section
+        aria-labelledby="delete-account-title"
+        className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5"
+      >
+        <h2 id="delete-account-title" className="flex items-center gap-3 text-lg font-medium">
+          <Trash2 aria-hidden className="size-5 text-muted-foreground" /> Delete account
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          Permanently deletes your login, villages, upgrade queues, reminders, loot and Telegram
+          link. This can&apos;t be undone.
+        </p>
+        <DeleteAccountForm />
       </section>
     </>
   );

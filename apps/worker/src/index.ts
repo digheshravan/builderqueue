@@ -26,6 +26,19 @@ const bot = createBot(required("TELEGRAM_BOT_TOKEN"), client, site.href);
 // Optional: the owner's account email. Enables the daily digest of unknown item IDs.
 const ownerEmail = process.env.OWNER_EMAIL || null;
 let digestCheckedAt = 0;
+// Optional: a check-in URL (for example healthchecks.io) that alerts the owner when the worker goes
+// quiet. Pinged after a scheduler tick that worked, at most every 5 minutes.
+const heartbeatUrl = process.env.HEARTBEAT_URL || null;
+if (heartbeatUrl && new URL(heartbeatUrl).protocol !== "https:")
+  throw Error("HEARTBEAT_URL must be an https URL");
+let heartbeatAt = 0;
+function heartbeat() {
+  if (!heartbeatUrl || Date.now() - heartbeatAt < 300_000) return;
+  heartbeatAt = Date.now();
+  void fetch(heartbeatUrl, { signal: AbortSignal.timeout(10_000) }).catch(() =>
+    console.warn("[worker] heartbeat ping failed"),
+  );
+}
 const stop = new AbortController();
 function shutdown() {
   stop.abort();
@@ -45,6 +58,7 @@ async function schedule() {
     const start = Date.now();
     try {
       await tick(client, bot.api, site.href, () => stop.signal.aborted);
+      heartbeat();
     } catch {
       console.error("[worker] scheduler tick failed");
     }

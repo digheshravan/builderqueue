@@ -1,0 +1,22 @@
+[Unit]
+Description=BuilderQueue nightly encrypted database backup (security review M2)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=builderqueue
+EnvironmentFile=/etc/builderqueue/backup.env
+ExecStart=/opt/builderqueue/deploy/backup-db.sh
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/backups/builderqueue
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077

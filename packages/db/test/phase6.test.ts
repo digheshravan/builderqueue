@@ -35,7 +35,7 @@ test.skipIf(!env)(
       .eq("account_id", initial.accountId)
       .throwOnError();
     const original = JSON.parse(fixtureText);
-    const { data: q } = await c
+    const { data: q } = await adminClient(env!)
       .from("queue_items")
       .insert({
         lane_id: before[0]!.id,
@@ -50,19 +50,18 @@ test.skipIf(!env)(
       .single()
       .throwOnError();
     const newer = { ...original, timestamp: original.timestamp + 60 };
-    const stale = await c
-      .rpc("reconcile_import", {
-        p_tag: original.tag,
-        p_th: 19,
-        p_count: 7,
-        p_at: new Date(newer.timestamp * 1000).toISOString(),
-        p_raw: newer,
-        p_lanes: [],
-        p_snapshot: Object.fromEntries(before.map((l) => [l.id, l.reminder_revision])),
-        p_started: [q.id],
-      })
-      .throwOnError();
-    expect(stale.data[0]?.outcome).toBe("retry");
+    const stale = await c.rpc("reconcile_import", {
+      p_tag: original.tag,
+      p_th: 19,
+      p_count: 7,
+      p_at: new Date(newer.timestamp * 1000).toISOString(),
+      p_raw: newer,
+      p_lanes: [],
+      p_snapshot: Object.fromEntries(before.map((l) => [l.id, l.reminder_revision])),
+      p_started: [q.id],
+    });
+    // Users can't call the inner import step directly; only commit_village_import reaches it.
+    expect(stale.error?.code).toBe("42501");
     const applied = await importExport(c, JSON.stringify(newer));
     expect(applied).toMatchObject({ ok: true, created: false });
     expect(await importExport(c, fixtureText)).toMatchObject({
@@ -100,7 +99,7 @@ test.skipIf(!env)(
       .eq("slot", 1)
       .single()
       .throwOnError();
-    await c
+    await adminClient(env!)
       .from("queue_items")
       .insert({
         lane_id: l.id,

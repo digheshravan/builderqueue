@@ -9,6 +9,12 @@ import {
   firstIssue,
   type AuthState,
 } from "@/lib/auth-schemas";
+import {
+  allowAuthAttempt,
+  HUMAN_CHECK_FAILED,
+  passesHumanCheck,
+  RATE_LIMITED,
+} from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 
 const kindSchema = z.enum(["login", "signup"]);
@@ -20,6 +26,8 @@ function codeStep(email: string, kind: "login" | "signup", message: string): Aut
 
 /** Sends the one-time confirmation code again for an account that hasn't confirmed its email. */
 async function resendSignupCode(email: string): Promise<AuthState> {
+  if (!(await allowAuthAttempt("email", email)))
+    return { step: "code", kind: "signup", email, status: "error", message: RATE_LIMITED };
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email });
   if (error)
@@ -40,6 +48,10 @@ export async function signInWithPassword(_prev: AuthState, formData: FormData): 
   const password = String(formData.get("password") ?? "");
   if (!password)
     return { step: "form", email: email.data, status: "error", message: "Enter your password." };
+  if (!(await passesHumanCheck(formData)))
+    return { step: "form", email: email.data, status: "error", message: HUMAN_CHECK_FAILED };
+  if (!(await allowAuthAttempt("password", email.data)))
+    return { step: "form", email: email.data, status: "error", message: RATE_LIMITED };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email: email.data, password });
@@ -58,6 +70,10 @@ export async function signInWithPassword(_prev: AuthState, formData: FormData): 
 export async function sendLoginCode(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = emailSchema.safeParse(String(formData.get("email") ?? ""));
   if (!email.success) return { step: "form", status: "error", message: firstIssue(email.error) };
+  if (!(await passesHumanCheck(formData)))
+    return { step: "form", email: email.data, status: "error", message: HUMAN_CHECK_FAILED };
+  if (!(await allowAuthAttempt("email", email.data)))
+    return { step: "form", email: email.data, status: "error", message: RATE_LIMITED };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
@@ -90,6 +106,14 @@ export async function verifyEmailCode(_prev: AuthState, formData: FormData): Pro
       status: "error",
       message: firstIssue(code.error),
     };
+  if (!(await allowAuthAttempt("verify", email.data)))
+    return {
+      step: "code",
+      kind: kind.data,
+      email: email.data,
+      status: "error",
+      message: RATE_LIMITED,
+    };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({
@@ -117,6 +141,14 @@ export async function resendEmailCode(prev: AuthState, formData: FormData): Prom
   if (kind.success && kind.data === "signup") {
     const email = emailSchema.safeParse(String(formData.get("email") ?? ""));
     if (!email.success) return { step: "form", status: "error", message: "Start again." };
+    if (!(await passesHumanCheck(formData)))
+      return {
+        step: "code",
+        kind: "signup",
+        email: email.data,
+        status: "error",
+        message: HUMAN_CHECK_FAILED,
+      };
     return resendSignupCode(email.data);
   }
   return sendLoginCode(prev, formData);

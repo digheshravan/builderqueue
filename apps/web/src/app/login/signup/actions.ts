@@ -8,6 +8,12 @@ import {
   newPasswordSchema,
   type AuthState,
 } from "@/lib/auth-schemas";
+import {
+  allowAuthAttempt,
+  HUMAN_CHECK_FAILED,
+  passesHumanCheck,
+  RATE_LIMITED,
+} from "@/lib/auth-guard";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -28,6 +34,10 @@ export async function signUp(_prev: AuthState, formData: FormData): Promise<Auth
       status: "error",
       message: firstIssue(passwords.error),
     };
+  if (!(await passesHumanCheck(formData)))
+    return { step: "form", email: email.data, status: "error", message: HUMAN_CHECK_FAILED };
+  if (!(await allowAuthAttempt("email", email.data)))
+    return { step: "form", email: email.data, status: "error", message: RATE_LIMITED };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({

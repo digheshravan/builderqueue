@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { builderCountSchema, settingsSchema } from "@/lib/schemas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 export type SaveState = { status: "idle" | "ok" | "error"; message?: string };
@@ -62,6 +63,24 @@ export async function connectTelegram() {
   const { data, error } = await client.rpc("issue_telegram_link");
   if (error || !data) redirect("/settings");
   redirect(`https://t.me/${username}?start=${data}`);
+}
+
+/**
+ * Security review M5: deletes the signed-in user's login and everything they saved. Every table
+ * cascades from auth.users, so removing the user removes their villages, queues, reminders, loot,
+ * plans, Telegram link and settings. The user must type DELETE to confirm.
+ */
+export async function deleteMyAccount(_prev: SaveState, formData: FormData): Promise<SaveState> {
+  const user = await requireUser();
+  if (String(formData.get("confirm") ?? "").trim() !== "DELETE")
+    return invalid("Type DELETE in capitals to confirm.");
+  const admin = createAdminClient();
+  if (!admin) return invalid("Account deletion is unavailable right now.");
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) return invalid("Couldn't delete your account. Try again.");
+  // The login is gone; clear this browser's session cookies too.
+  await (await createClient()).auth.signOut({ scope: "local" });
+  redirect("/login?notice=account-deleted");
 }
 
 export async function disconnectTelegram(): Promise<SaveState> {

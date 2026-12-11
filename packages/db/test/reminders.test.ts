@@ -75,16 +75,21 @@ describe.skipIf(!env)("reminder regeneration (local Supabase)", () => {
     const warn = initial.find((r) => r.type === "warn")!;
     const free = initial.find((r) => r.type === "free")!;
     const deadline = new Date((now + 3600) * 1000).toISOString();
-    await c.from("reminders").update({ status: "sent" }).eq("id", warn.id).throwOnError();
-    await c
+    await adminClient(env!)
+      .from("reminders")
+      .update({ status: "sent" })
+      .eq("id", warn.id)
+      .throwOnError();
+    await adminClient(env!)
       .from("reminders")
       .update({ status: "snoozed", snooze_count: 2, send_at: deadline })
       .eq("id", free.id)
       .throwOnError();
     expect(
-      (await c.from("reminders").update({ snooze_count: 4 }).eq("id", free.id)).error?.code,
+      (await adminClient(env!).from("reminders").update({ snooze_count: 4 }).eq("id", free.id))
+        .error?.code,
     ).toBe("23514");
-    const { data: items } = await c
+    const { data: items } = await adminClient(env!)
       .from("queue_items")
       .insert(
         [1, 2].map((position) => ({
@@ -124,7 +129,11 @@ describe.skipIf(!env)("reminder regeneration (local Supabase)", () => {
         }),
       ]),
     );
-    await c.from("lanes").update({ finish_at: null }).eq("id", laneId).throwOnError();
+    await adminClient(env!)
+      .from("lanes")
+      .update({ finish_at: null })
+      .eq("id", laneId)
+      .throwOnError();
     await regenerateReminders(c, { laneId }, now);
     expect((await rows()).find((r) => r.id === free.id)?.status).toBe("cancelled");
   });
@@ -132,12 +141,12 @@ describe.skipIf(!env)("reminder regeneration (local Supabase)", () => {
   test("a retry after midnight retains the wake delivery and removes deleted item payloads", async () => {
     const c = owner.client;
     const finish = Date.parse("2030-01-01T22:00:00Z") / 1000; // 03:30 Kolkata
-    await c
+    await adminClient(env!)
       .from("lanes")
       .update({ finish_at: new Date(finish * 1000).toISOString() })
       .eq("id", laneId)
       .throwOnError();
-    const { data: item } = await c
+    const { data: item } = await adminClient(env!)
       .from("queue_items")
       .insert({
         lane_id: laneId,

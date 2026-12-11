@@ -6,6 +6,7 @@ import {
   AuthMessage,
   CodeStep,
   EmailField,
+  HumanCheck,
   PasswordField,
   SubmitButton,
   useBackToForm,
@@ -61,6 +62,7 @@ export function ResetForm() {
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="intent" value="send" />
       <EmailField defaultValue={state.email} />
+      <HumanCheck resetKey={state} />
       <SubmitButton pending={pending}>
         {pending ? "Sending…" : "Email me a reset code"}
       </SubmitButton>

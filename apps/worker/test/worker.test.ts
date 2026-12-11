@@ -104,18 +104,18 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     stranger = await testUser(env!);
     bot = setupBot();
     const c = owner.client;
-    const { data: a } = await c
+    const { data: a } = await admin
       .from("accounts")
       .insert({ user_id: owner.id, tag: "#AAA", nickname: "Main", builder_count: 1 })
       .select("id")
       .single()
       .throwOnError();
-    await c
+    await admin
       .from("accounts")
       .insert({ user_id: owner.id, tag: "#BBB", nickname: "Alt", builder_count: 1 })
       .throwOnError();
     const finish = new Date(Math.floor(Date.now() / 1000) * 1000 - 1000).toISOString();
-    const { data: l } = await c
+    const { data: l } = await admin
       .from("lanes")
       .insert({
         account_id: a.id,
@@ -129,7 +129,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
       .single()
       .throwOnError();
     lane = l.id;
-    const { data: q } = await c
+    const { data: q } = await admin
       .from("queue_items")
       .insert(
         [1, 2].map((position) => ({
@@ -294,7 +294,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     expect(calls.at(-1)?.payload.text).toContain("Use /loot");
     await command("/loot #CCC 1M 0 0");
     expect(calls.at(-1)?.payload.text).toContain("No matching account");
-    await owner.client
+    await admin
       .from("lanes")
       .update({
         finish_at: new Date(Date.now() + 172800000).toISOString(),
@@ -329,7 +329,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     await link();
     await saveLoot(owner.client, { account_id: (await current()).account_id, gold: 20 });
     const finish = Math.floor(Date.now() / 1000) + 600;
-    await owner.client
+    await admin
       .from("lanes")
       .update({ finish_at: new Date(finish * 1000).toISOString() })
       .eq("id", lane)
@@ -490,7 +490,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     const msg = (await current()).telegram_message_id!;
     await press("started", msg, undefined, chat + 1);
     await press("started", msg + 10000);
-    await owner.client.from("queue_items").update({ position: 3 }).eq("id", first).throwOnError();
+    await admin.from("queue_items").update({ position: 3 }).eq("id", first).throwOnError();
     await refresh();
     await press("started", msg);
     expect(calls.at(-1)?.payload.text).toContain("no longer available");
@@ -501,7 +501,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
       .single()
       .throwOnError();
     expect(head.data.status).toBe("queued");
-    await owner.client.from("queue_items").update({ position: 1 }).eq("id", first).throwOnError();
+    await admin.from("queue_items").update({ position: 1 }).eq("id", first).throwOnError();
     await refresh();
   });
   test("snooze survives redelivery, caps at three and deduplicates callbacks", async () => {
@@ -548,7 +548,7 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     expect(queue.map((q) => q.id)).toEqual([second, first]);
     // A later confirmed occurrence delivers a new free message for the new head.
     const finish = new Date(Math.floor(Date.now() / 1000) * 1000 - 5000).toISOString();
-    await owner.client.from("lanes").update({ finish_at: finish }).eq("id", lane).throwOnError();
+    await admin.from("lanes").update({ finish_at: finish }).eq("id", lane).throwOnError();
     await regenerateReminders(owner.client, { laneId: lane }, Date.parse(finish) / 1000);
     const free = (await claim())!;
     reminder = free.id;

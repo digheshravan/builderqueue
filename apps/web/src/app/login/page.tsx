@@ -6,6 +6,7 @@ export const metadata = { title: "Sign in · BuilderQueue" };
 
 const NOTICES: Record<string, string> = {
   "password-saved": "Password saved. Sign in with your new password.",
+  "account-deleted": "Your account and all its data were deleted.",
   link: "That sign-in link didn't work. Sign in below instead.",
 };
 

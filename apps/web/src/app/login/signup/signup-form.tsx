@@ -7,6 +7,7 @@ import {
   AuthMessage,
   CodeStep,
   EmailField,
+  HumanCheck,
   PasswordField,
   SubmitButton,
   useBackToForm,
@@ -49,6 +50,7 @@ export function SignupForm() {
         hint={`At least ${PASSWORD_MIN} characters, with letters and numbers.`}
       />
       <PasswordField name="confirm" label="Confirm password" autoComplete="new-password" />
+      <HumanCheck resetKey={state} />
       <SubmitButton pending={pending}>{pending ? "Creating…" : "Create account"}</SubmitButton>
       {!back && <AuthMessage state={state} />}
     </form>

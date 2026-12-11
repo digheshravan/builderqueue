@@ -13,7 +13,7 @@ test.skipIf(!env)(
     const iso = (delta: number) => new Date((now + delta) * 1000).toISOString();
     try {
       expect(await loadAccountAvailability(owner.client, owner.id, now)).toEqual([]);
-      const { data: accounts } = await owner.client
+      const { data: accounts } = await adminClient(env!)
         .from("accounts")
         .insert([
           {
@@ -31,7 +31,7 @@ test.skipIf(!env)(
         .throwOnError();
       const main = accounts.find((a) => a.tag === "#AAA")!.id;
       const alt = accounts.find((a) => a.tag === "#BBB")!.id;
-      await owner.client
+      await adminClient(env!)
         .from("lanes")
         .insert([
           { account_id: main, kind: "builder", slot: 1, finish_at: iso(200) },

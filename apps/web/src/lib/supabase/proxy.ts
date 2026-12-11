@@ -2,7 +2,7 @@ import type { Database } from "@builderqueue/db";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
-import { ownerModeEmail } from "../owner-mode";
+import { isLocalHost, ownerModeEmail } from "../owner-mode";
 
 const PUBLIC_PATHS = ["/", "/login", "/auth"];
 
@@ -53,7 +53,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   let signedIn = Boolean(data?.claims?.sub);
   const path = request.nextUrl.pathname;
-  const ownerMode = ownerModeEmail() !== null;
+  const ownerMode = ownerModeEmail() !== null && isLocalHost(request.nextUrl.hostname);
 
   if (!signedIn && ownerMode && !path.startsWith("/api/coc/")) {
     signedIn = await signInOwner(supabase);

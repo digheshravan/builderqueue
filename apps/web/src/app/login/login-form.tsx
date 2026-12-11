@@ -7,6 +7,7 @@ import {
   AuthMessage,
   CodeStep,
   EmailField,
+  HumanCheck,
   PasswordField,
   SubmitButton,
   TextLink,
@@ -81,10 +82,16 @@ export function LoginForm() {
             <div className="-mt-1 text-right text-sm">
               <TextLink href="/login/reset">Forgot password?</TextLink>
             </div>
+            <HumanCheck resetKey={state} />
             <SubmitButton pending={pending}>{pending ? "Signing in…" : "Sign in"}</SubmitButton>
           </>
         ) : (
-          <SubmitButton pending={pending}>{pending ? "Sending…" : "Email me a code"}</SubmitButton>
+          <>
+            <HumanCheck resetKey={state} />
+            <SubmitButton pending={pending}>
+              {pending ? "Sending…" : "Email me a code"}
+            </SubmitButton>
+          </>
         )}
         <AuthMessage state={shown} />
       </form>

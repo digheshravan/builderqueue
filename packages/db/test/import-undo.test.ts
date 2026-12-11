@@ -52,7 +52,7 @@ test.skipIf(!env)(
       .eq("slot", 1)
       .single()
       .throwOnError();
-    await c
+    await adminClient(env!)
       .from("queue_items")
       .insert({
         lane_id: lane.id,

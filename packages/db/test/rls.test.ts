@@ -73,7 +73,7 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       .eq("kind", "builder")
       .eq("slot", 3)
       .single();
-    const { error: qErr } = await a.client.from("queue_items").insert({
+    const { error: qErr } = await adminClient(env!).from("queue_items").insert({
       lane_id: lane!.id,
       position: 1,
       item_id: 1000108,
@@ -199,8 +199,34 @@ describe.skipIf(!env)("database (local Supabase)", () => {
       .eq("account_id", accountB)
       .limit(1)
       .single();
-    const { error: ok } = await b.client.from("reminders").insert({ ...base, lane_id: laneB!.id });
-    expect(ok).toBeNull();
+    // Reminders are written only by the server; direct inserts are refused even on B's own lane.
+    const { error: own } = await b.client.from("reminders").insert({ ...base, lane_id: laneB!.id });
+    expect(own?.code).toBe("42501");
+  });
+
+  test("direct writes are limited to the edits the app makes", async () => {
+    const denied = async (p: PromiseLike<{ error: { code?: string } | null }>) =>
+      expect((await p).error?.code).toBe("42501");
+    await denied(
+      a.client
+        .from("accounts")
+        .insert({ user_id: a.id, tag: "#ZZZ", nickname: "X", builder_count: 6 }),
+    );
+    await denied(a.client.from("accounts").update({ raw_export: {} }).eq("id", accountA));
+    await denied(a.client.from("lanes").insert({ account_id: accountA, kind: "builder", slot: 9 }));
+    await denied(a.client.from("lanes").update({ finish_at: null }).eq("account_id", accountA));
+    // The edits the app does make still work.
+    expect(
+      (await a.client.from("accounts").update({ nickname: "Renamed" }).eq("id", accountA)).error,
+    ).toBeNull();
+    expect(
+      (
+        await a.client
+          .from("lanes")
+          .update({ reminders_muted_job: null })
+          .eq("account_id", accountA)
+      ).error,
+    ).toBeNull();
   });
 
   test("users can edit settings but not Telegram fields", async () => {

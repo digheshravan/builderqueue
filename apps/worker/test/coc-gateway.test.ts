@@ -42,7 +42,7 @@ describe.skipIf(!env)("Clash gateway through local Supabase", () => {
   beforeAll(async () => {
     owner = await testUser(env!);
     stranger = await testUser(env!);
-    await owner.client
+    await client()
       .from("accounts")
       .insert({ user_id: owner.id, tag, nickname: "Village", builder_count: 1 })
       .throwOnError();
@@ -131,7 +131,7 @@ describe.skipIf(!env)("Clash gateway through local Supabase", () => {
     for (let attempt = 0; attempt < 3; attempt++)
       expect((await verify("testinvalid")).status).toBe(422);
     expect((await verify("testvalid")).status).toBe(429);
-    await owner.client.from("accounts").update({ tag: "#CHANGE1" }).eq("tag", tag).throwOnError();
+    await client().from("accounts").update({ tag: "#CHANGE1" }).eq("tag", tag).throwOnError();
     expect(
       (
         await owner.client

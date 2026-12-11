@@ -6,6 +6,7 @@ import { fieldClass, labelClass } from "@/components/ui/form-styles";
 import { useOnline } from "@/lib/use-online";
 import {
   connectTelegram,
+  deleteMyAccount,
   disconnectTelegram,
   saveBuilderCount,
   saveSettings,
@@ -211,6 +212,31 @@ export function DisconnectTelegramForm() {
     <form action={action} className="space-y-2">
       <Button type="submit" variant="outline" size="touch" disabled={pending || !online}>
         {pending ? "Disconnecting…" : "Disconnect Telegram"}
+      </Button>
+      <Status state={state} />
+    </form>
+  );
+}
+
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteMyAccount, initial);
+  const online = useOnline();
+  return (
+    <form action={action} className="space-y-3">
+      <label className={labelClass}>
+        Type DELETE to confirm
+        <input
+          name="confirm"
+          required
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          pattern="DELETE"
+          className={fieldClass}
+        />
+      </label>
+      <Button type="submit" variant="destructive" size="touch" disabled={pending || !online}>
+        {pending ? "Deleting…" : "Delete my account"}
       </Button>
       <Status state={state} />
     </form>

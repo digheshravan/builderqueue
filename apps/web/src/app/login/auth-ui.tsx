@@ -2,7 +2,7 @@
 
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass, labelClass } from "@/components/ui/form-styles";
 import type { AuthState } from "@/lib/auth-schemas";
@@ -83,6 +83,71 @@ export function PasswordField({
   );
 }
 
+interface TurnstileApi {
+  render: (el: HTMLElement, options: Record<string, unknown>) => string;
+  reset: (id: string) => void;
+  remove: (id: string) => void;
+}
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstileScript: Promise<void> | null = null;
+function loadTurnstile(): Promise<void> {
+  turnstileScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      turnstileScript = null;
+      reject(new Error("turnstile_load_failed"));
+    };
+    document.head.appendChild(script);
+  });
+  return turnstileScript;
+}
+
+/**
+ * Cloudflare Turnstile check for forms that sign in or send an email. It adds a hidden
+ * cf-turnstile-response field to the form and stays invisible unless Cloudflare needs the visitor
+ * to tick a box. Renders nothing when NEXT_PUBLIC_TURNSTILE_SITE_KEY isn't set. Each token works
+ * once, so pass the latest form state as resetKey to get a fresh token after every answer.
+ */
+export function HumanCheck({ resetKey }: { resetKey: unknown }) {
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const box = useRef<HTMLDivElement>(null);
+  const widget = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!siteKey) return;
+    let cancelled = false;
+    loadTurnstile()
+      .then(() => {
+        if (cancelled || !box.current || !window.turnstile) return;
+        widget.current = window.turnstile.render(box.current, {
+          sitekey: siteKey,
+          appearance: "interaction-only",
+        });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (widget.current) window.turnstile?.remove(widget.current);
+      widget.current = null;
+    };
+  }, [siteKey]);
+
+  useEffect(() => {
+    if (widget.current) window.turnstile?.reset(widget.current);
+  }, [resetKey]);
+
+  if (!siteKey) return null;
+  return <div ref={box} />;
+}
+
 export function SubmitButton({ pending, children }: { pending: boolean; children: ReactNode }) {
   return (
     <Button type="submit" size="touch" disabled={pending} className="w-full text-base">
@@ -140,6 +205,7 @@ export function CodeStep({
         <form action={action}>
           <input type="hidden" name="intent" value="resend" />
           {hidden}
+          <HumanCheck resetKey={state} />
           <button type="submit" disabled={pending} className="min-h-touch hover:underline">
             Send a new code
           </button>

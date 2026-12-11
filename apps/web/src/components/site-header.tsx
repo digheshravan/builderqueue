@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
-import { ownerModeEmail } from "@/lib/owner-mode";
+import { isLocalHost, ownerModeEmail } from "@/lib/owner-mode";
 import { ThemeSwitch } from "./theme-switch";
 import { VillageNav } from "./village-nav";
 
@@ -17,7 +18,8 @@ export async function SiteHeader() {
         .order("created_at")
     : null;
   // Local no-sign-in mode: signing out would just sign the owner back in.
-  const ownerMode = ownerModeEmail() !== null;
+  const host = ((await headers()).get("host") ?? "").replace(/:\d+$/, "");
+  const ownerMode = ownerModeEmail() !== null && isLocalHost(host);
   const navLink = "min-h-touch min-w-touch items-center hover:underline";
   return (
     <header
