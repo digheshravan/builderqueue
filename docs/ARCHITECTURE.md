@@ -12,7 +12,8 @@
 
 - All game logic sits in `packages/core` (pure functions). The web app and the worker both import it.
 - The web app writes accounts, lanes, queue items and settings, then calls `regenerateReminders(accountId)` (a server action using core) to rebuild the `reminders` rows. Imports go through `importExport()` in `packages/db`, which validates with core and calls the `apply_import` RPC as the signed-in user.
-- Auth: Supabase email one-time code. `/login` asks for an email, Supabase emails a 6-digit code (`signInWithOtp`, template `supabase/templates/otp.html`, expires in 10 minutes), and `verifyOtp` checks it; a correct code also marks the email verified. The first sign-in creates the account. Codes work across browsers and devices, unlike links. Next.js 16 `proxy.ts` (formerly middleware) refreshes the session cookie and redirects signed-out users; pages still verify the user server-side (`requireUser()`).
+- Auth: Supabase email + password, with emailed 6-digit codes (owner decision 2026-12-11, OPEN_QUESTIONS #45). `/login/signup` takes email, password and confirm password (`signUp`); "Confirm email" is on, so the account can't sign in until the one-time code from the confirmation email is entered (`verifyOtp` type `signup`). `/login` offers two methods: password (`signInWithPassword`; an unconfirmed account is sent to the code step) or an emailed sign-in code (`signInWithOtp` with `shouldCreateUser: false`, so it never creates accounts). `/login/reset` emails a reset code (`resetPasswordForEmail`, `verifyOtp` type `recovery`), then asks for the new password twice (`updateUser`), signs out and returns to `/login`. Passwords: 8–72 characters with letters and numbers, checked by zod (`lib/auth-schemas.ts`) and by Supabase. Forms answer the same way whether or not an email has an account. Templates: `supabase/templates/otp.html` (sign-in), `confirm.html` (sign-up), `reset.html` (reset); all expire in 10 minutes. Next.js 16 `proxy.ts` (formerly middleware) refreshes the session cookie and redirects signed-out users; pages still verify the user server-side (`requireUser()`).
+- Personal data: the email lives only in Supabase's `auth.users` (no app table copies it); passwords are stored as bcrypt hashes by Supabase Auth and are never seen by the app. The database disk and backups are encrypted at rest by Supabase and all connections use TLS. RLS limits every table to its owner.
 - The worker only reads due reminders, sends them, and handles button presses (which call the same core functions and regenerate).
 
 ### Why these choices
@@ -171,13 +172,13 @@ TELEGRAM_BOT_USERNAME=
 APP_URL=https://<your-vercel-app>.vercel.app
 ```
 
-## Production email (sign-in codes)
+## Production email (sign-up, sign-in and reset codes)
 
 Locally, emails go to the Mailpit inbox at http://127.0.0.1:54324 and never leave the machine. On the hosted Supabase project:
 
-1. **Sender.** Supabase's built-in email sender allows only a few emails an hour and is for testing. Under Authentication → Emails → SMTP Settings, connect a provider (Resend, Postmark, Amazon SES or Brevo all have free tiers). Use a sender address on a domain you own, and add the provider's SPF/DKIM DNS records so codes don't land in spam.
-2. **Templates.** Under Authentication → Emails → Templates, set both "Magic link" and "Confirm signup" to the contents of `supabase/templates/otp.html`, subject "Your BuilderQueue sign-in code". They must contain `{{ .Token }}`; the default templates send a link, which the sign-in page can't use.
-3. **Code settings.** Under Authentication → Providers → Email: OTP length 6, OTP expiry 600 seconds.
+1. **Sender (required).** Supabase's built-in email sender allows only 2 emails an hour, only to the project team, and doesn't allow editing templates, so the code emails below can't be set without it. Under Authentication → Emails → SMTP Settings, connect a provider (Resend, Postmark, Amazon SES or Brevo all have free tiers). Use a sender address on a domain you own, and add the provider's SPF/DKIM DNS records so codes don't land in spam.
+2. **Templates.** Under Authentication → Emails → Templates: "Magic link" = `supabase/templates/otp.html` (subject "Your BuilderQueue sign-in code"), "Confirm signup" = `confirm.html` ("Confirm your BuilderQueue email"), "Reset password" = `reset.html` ("Your BuilderQueue password reset code"). Each must contain `{{ .Token }}`; the default templates send a link, which these pages can't use.
+3. **Email settings.** Under Authentication → Sign In / Providers → Email: Confirm email on, OTP length 6, OTP expiry 600 seconds, minimum password length 8, password requirement "letters and digits".
 4. **Rate limits.** Under Authentication → Rate Limits, raise "emails sent per hour" to what your SMTP plan allows.
 5. **URLs.** Set Site URL to the production domain (it appears in some Supabase emails).
 

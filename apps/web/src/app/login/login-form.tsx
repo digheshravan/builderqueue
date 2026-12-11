@@ -1,104 +1,93 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { sendCode, verifyCode, type LoginState } from "./actions";
+import { initialAuthState, type AuthState } from "@/lib/auth-schemas";
+import { resendEmailCode, sendLoginCode, signInWithPassword, verifyEmailCode } from "./actions";
+import {
+  AuthMessage,
+  CodeStep,
+  EmailField,
+  PasswordField,
+  SubmitButton,
+  TextLink,
+  useBackToForm,
+} from "./auth-ui";
 
-const initial: LoginState = { step: "email", status: "idle" };
-const input = "rounded-md border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700";
-const primary =
-  "rounded-md bg-zinc-900 px-3 py-2 font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900";
+type Method = "password" | "code";
 
-async function login(prev: LoginState, formData: FormData) {
-  return formData.get("intent") === "verify"
-    ? verifyCode(prev, formData)
-    : sendCode(prev, formData);
+async function dispatch(prev: AuthState, formData: FormData) {
+  switch (formData.get("intent")) {
+    case "password":
+      return signInWithPassword(prev, formData);
+    case "verify":
+      return verifyEmailCode(prev, formData);
+    case "resend":
+      return resendEmailCode(prev, formData);
+    default:
+      return sendLoginCode(prev, formData);
+  }
 }
 
+const METHODS: { id: Method; label: string }[] = [
+  { id: "password", label: "Password" },
+  { id: "code", label: "Email code" },
+];
+
 export function LoginForm() {
-  const [state, action, pending] = useActionState(login, initial);
-  // "Use a different email" goes back to step 1 until the next server result arrives.
-  const [editedState, setEditedState] = useState<LoginState | null>(null);
-  const editing = editedState === state;
-  const onCodeStep = state.step === "code" && !editing;
+  const [state, action, pending] = useActionState(dispatch, initialAuthState);
+  const [method, setMethod] = useState<Method>("password");
+  const { back, goBack } = useBackToForm(state);
 
-  const message = state.message && (
-    <p
-      role={state.status === "error" ? "alert" : "status"}
-      className={
-        state.status === "error"
-          ? "text-sm text-red-600"
-          : "text-sm text-green-700 dark:text-green-400"
-      }
-    >
-      {state.message}
-    </p>
-  );
-
-  if (!onCodeStep) {
+  if (state.step === "code" && !back) {
     return (
-      <form action={action} className="flex flex-col gap-3">
-        <input type="hidden" name="intent" value="send" />
-        <label htmlFor="email" className="text-sm font-medium">
-          Email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          defaultValue={state.email}
-          className={input}
-        />
-        <button type="submit" disabled={pending} className={primary}>
-          {pending ? "Sending…" : "Send code"}
-        </button>
-        {!editing && message}
-      </form>
+      <CodeStep
+        state={state}
+        action={action}
+        pending={pending}
+        submitLabel={state.kind === "signup" ? "Confirm and sign in" : "Sign in"}
+        onBack={goBack}
+      />
     );
   }
 
+  const shown = back ? { ...state, message: undefined } : state;
   return (
-    <div className="flex flex-col gap-3">
-      <form action={action} className="flex flex-col gap-3">
-        <input type="hidden" name="intent" value="verify" />
-        <input type="hidden" name="email" value={state.email} />
-        <label htmlFor="code" className="text-sm font-medium">
-          6-digit code
-        </label>
-        <input
-          id="code"
-          name="code"
-          required
-          autoFocus
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="\d{6}"
-          maxLength={6}
-          placeholder="123456"
-          className={`${input} font-mono text-lg tracking-[0.4em]`}
-        />
-        <button type="submit" disabled={pending} className={primary}>
-          {pending ? "Checking…" : "Sign in"}
-        </button>
-        {message}
-      </form>
-      <div className="flex flex-wrap justify-between gap-2 text-sm">
-        <form action={action}>
-          <input type="hidden" name="intent" value="send" />
-          <input type="hidden" name="email" value={state.email} />
-          <button type="submit" disabled={pending} className="min-h-touch hover:underline">
-            Send a new code
+    <div className="flex flex-col gap-4">
+      <div
+        role="radiogroup"
+        aria-label="Sign-in method"
+        className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+      >
+        {METHODS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="radio"
+            aria-checked={method === m.id}
+            onClick={() => setMethod(m.id)}
+            className="min-h-touch rounded-md text-sm font-medium text-muted-foreground aria-checked:bg-background aria-checked:text-foreground aria-checked:shadow-sm"
+          >
+            {m.label}
           </button>
-        </form>
-        <button
-          type="button"
-          onClick={() => setEditedState(state)}
-          className="min-h-touch hover:underline"
-        >
-          Use a different email
-        </button>
+        ))}
       </div>
+
+      <form action={action} className="flex flex-col gap-3">
+        <input type="hidden" name="intent" value={method === "password" ? "password" : "send"} />
+        <EmailField defaultValue={state.email} />
+        {method === "password" ? (
+          <>
+            <PasswordField autoComplete="current-password" />
+            <div className="-mt-1 text-right text-sm">
+              <TextLink href="/login/reset">Forgot password?</TextLink>
+            </div>
+            <SubmitButton pending={pending}>{pending ? "Signing in…" : "Sign in"}</SubmitButton>
+          </>
+        ) : (
+          <SubmitButton pending={pending}>{pending ? "Sending…" : "Email me a code"}</SubmitButton>
+        )}
+        <AuthMessage state={shown} />
+      </form>
     </div>
   );
 }
