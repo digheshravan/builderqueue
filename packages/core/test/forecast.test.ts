@@ -51,3 +51,27 @@ test.each([
 ])("parses %s", (input, expected) => {
   expect(parseLootAmount(input)).toBe(expected);
 });
+
+test.each([
+  [0, 20, 60, null],
+  [43200, 70, 10, 120],
+  [86400, 100, 0, null],
+] as const)(
+  "discards overflow before a second purchase %i seconds later",
+  (gap, projected, shortfall, neededRate) => {
+    const gold = { amount: 100, capacity: 100, rate: 100 };
+    const loot = { ...snapshot, balances: { ...snapshot.balances, gold } };
+    const first = { ...lane, queue: [{ ...item, cost: 80 }] };
+    const second = {
+      ...lane,
+      slot: 2,
+      finishAt: lane.finishAt + gap,
+      queue: [{ ...item, id: "b", cost: 80 }],
+    };
+    expect(forecast([second, first], loot, now).get("b")).toMatchObject({
+      projected,
+      shortfall,
+      neededRate,
+    });
+  },
+);

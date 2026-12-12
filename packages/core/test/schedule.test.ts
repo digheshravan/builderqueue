@@ -4,6 +4,7 @@ import {
   dashboardStats,
   DAY_SEC,
   scheduleLane,
+  canPlanLane,
   visibleLanes,
   type PlanLane,
 } from "../src/schedule";
@@ -63,6 +64,12 @@ describe("dashboardStats", () => {
   });
 });
 
+test("only permanent builders can accept new queue entries", () => {
+  expect(canPlanLane({ kind: "builder", slot: 6 })).toBe(true);
+  expect(canPlanLane({ kind: "builder", slot: 7 })).toBe(false);
+  expect(canPlanLane({ kind: "goblin", slot: 1 })).toBe(false);
+});
+
 describe("visibleLanes", () => {
   const builders = (l: PlanLane[]) => l.filter((x) => x.kind === "builder").length;
 
@@ -87,6 +94,8 @@ describe("visibleLanes", () => {
       queue: [],
     });
     expect(visibleLanes([goblin(now + 60)], 6, now)).toHaveLength(1);
+    expect(visibleLanes([goblin(now)], 6, now)).toHaveLength(0);
+    expect(visibleLanes([goblin(now - 1)], 6, now)).toHaveLength(0);
     expect(visibleLanes([goblin(null)], 6, now)).toHaveLength(0);
   });
 });

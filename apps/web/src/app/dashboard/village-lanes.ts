@@ -22,7 +22,7 @@ export function villageLanes(
         (hallLevel !== null || lane.finishAt !== null || lane.queue.length > 0)
       : lane.kind !== "bb_builder" && lane.kind !== "bb_lab",
   );
-  const groups = groupDashboardQueue(village, lanes, plan.parsed);
+  const groups = groupDashboardQueue(village, lanes, plan.parsed, now);
   const queueLanes = [...groups.builders, ...groups.specialists];
   const builders = groups.builders.map((lane) => ({ lane, ...scheduleLane(lane, now) }));
   const nextFreeAt = builders.length ? Math.min(...builders.map(({ freeAt }) => freeAt)) : null;

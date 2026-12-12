@@ -5,6 +5,7 @@ export function groupDashboardQueue(
   village: Village,
   lanes: readonly StoredPlanLane[],
   parsed: ParsedExport | null,
+  now: number,
 ) {
   const builderKind = village === "builder" ? "bb_builder" : "builder";
   // Main home builders are at most six; the event builder is its own display-only lane. A
@@ -16,7 +17,7 @@ export function groupDashboardQueue(
       lane.kind === builderKind &&
       (village === "builder" ||
         lane.slot <= homeLimit ||
-        lane.currentItemId !== null ||
+        (lane.finishAt !== null && lane.finishAt > now) ||
         lane.queue.length > 0),
   );
   const specialists =

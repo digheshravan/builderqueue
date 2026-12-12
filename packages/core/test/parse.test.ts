@@ -254,3 +254,15 @@ describe("parseExport validation", () => {
     expect(r.ok && r.value.warnings).toContain("No Town Hall (ID 1000001) found in buildings.");
   });
 });
+
+test("bounds grouped copies before expanding a village", () => {
+  const entry = { data: 1000010, lvl: 1, cnt: 1000 };
+  const village = { tag: fixtureJson.tag, timestamp: EXPORT_TS };
+  expect(parseExport({ ...village, buildings: [{ ...entry, cnt: 1001 }] }).ok).toBe(false);
+  const full = { ...village, buildings: Array(10).fill(entry) };
+  expect(parseExport(full).ok).toBe(true);
+  expect(parseExport(JSON.stringify({ ...full, traps: [{ data: 12000000 }] }))).toMatchObject({
+    ok: false,
+    error: { code: "too_large" },
+  });
+});

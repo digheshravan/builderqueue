@@ -4,6 +4,15 @@ import type { LaneKind } from "./types";
 
 export const DAY_SEC = 86_400;
 
+/** Event builders and their legacy seventh-slot rows can only display existing work. */
+export function canPlanLane(lane: { kind: string; slot: number }): boolean {
+  return (
+    lane.kind !== "helper" &&
+    lane.kind !== "goblin" &&
+    (lane.kind !== "builder" || lane.slot <= MAX_HOME_BUILDERS)
+  );
+}
+
 export interface PlannedItem {
   id: string;
   durationSec: number;
@@ -64,14 +73,16 @@ export function visibleLanes<
   let spare = Math.max(0, Math.min(MAX_HOME_BUILDERS, builderCount) - inUse.size);
   const shown = new Set<T>(inUse);
   for (const lane of builders) {
-    if (!inUse.has(lane) && spare > 0) {
+    if (lane.slot <= MAX_HOME_BUILDERS && !inUse.has(lane) && spare > 0) {
       shown.add(lane);
       spare -= 1;
     }
   }
   // The event builder shows only while the latest export has it running.
   return lanes.filter(
-    (l) => (l.kind !== "builder" || shown.has(l)) && (l.kind !== "goblin" || l.finishAt !== null),
+    (l) =>
+      (l.kind !== "builder" || shown.has(l)) &&
+      (l.kind !== "goblin" || (l.finishAt !== null && l.finishAt > now)),
   );
 }
 

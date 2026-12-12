@@ -12,7 +12,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' ${turnstile}${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://assets.clashk.ing https://media.ffycdn.net",
+  "img-src 'self' data: blob: https://assets.clashk.ing https://media.ffycdn.net https://api-assets.clashofclans.com",
   "font-src 'self' data:",
   `connect-src 'self' ${turnstile}${dev ? " ws: wss:" : ""}`,
   `frame-src ${turnstile}`,

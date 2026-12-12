@@ -2,6 +2,7 @@ import type { LootResource, LootSnapshot, Village } from "@builderqueue/core";
 import {
   formatLocal,
   isInWindow,
+  canPlanLane,
   MAX_QUEUE_PER_LANE,
   staticData,
   type DailyWindow,
@@ -112,7 +113,7 @@ export function LaneCard({
         timezone={sleep.timeZone}
         ongoing={activeFinish === null ? null : { title: currentName, endAt: activeFinish }}
       />
-      {rows.length < MAX_QUEUE_PER_LANE && (
+      {canPlanLane(lane) && rows.length < MAX_QUEUE_PER_LANE && (
         <Link
           href={`/dashboard/queue?lane=${lane.id}`}
           prefetch={false}

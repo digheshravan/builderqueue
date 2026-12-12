@@ -4,6 +4,7 @@ import {
   formatDuration,
   formatLocal,
   isInWindow,
+  canPlanLane,
   MAX_QUEUE_PER_LANE,
   queueOptions,
   scheduleLane,
@@ -74,7 +75,7 @@ export async function QueuePicker({
     loadLoot(supabase, row.account_id),
   ]);
   const lane = plan?.lanes.find((l) => l.id === laneId.data);
-  if (!plan || !lane) notFound();
+  if (!plan || !lane || !canPlanLane(lane)) notFound();
 
   const label = laneLabel(lane.kind, lane.slot);
   const onBuilderBase = lane.kind === "bb_builder" || lane.kind === "bb_lab";
