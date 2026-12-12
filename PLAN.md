@@ -1,3 +1,13 @@
+# Phase A — Release reliability
+
+Goal: every proposed release must pass the full database suite and production build.
+- [x] Make the Phase 6 warning test use one timeline without weakening assertions.
+- [x] Share strict checks between CI and data sync, including local migrations, lint, typecheck, zero skips and the web build.
+- [x] Verify locally and document GitHub configuration and the required check on automated PRs.
+- [ ] After owner approval, publish and verify the workflows and protect main.
+
+Risks include stale fixture dates, missing Docker, and automated PRs without a check on their head commit.
+
 # Phase 4 — Reminders and sleep logic
 
 Approval baseline on 7 December 2026. Local Supabase started, migrations were current, 131 tests passed across 12 files with zero skipped, and typecheck and lint passed. Vitest emitted its existing Vite config-loader advisory.

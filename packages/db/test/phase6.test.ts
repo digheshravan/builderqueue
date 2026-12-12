@@ -7,7 +7,7 @@ import {
   regenerateReminders,
   saveLoot,
 } from "../src";
-import { fixtureText, parsedFixture } from "./fixture";
+import { fixtureText } from "./fixture";
 import { adminClient, localSupabase, testUser } from "./supabase";
 
 const env = localSupabase();
@@ -88,7 +88,10 @@ test.skipIf(!env)(
   async () => {
     const c = await owner();
     const other = await owner();
-    const initial = await importExport(c, fixtureText);
+    // Keep the running job ahead of the real clock used by post-save regeneration.
+    const now = Math.floor(Date.now() / 1000);
+    const currentExport = JSON.stringify({ ...JSON.parse(fixtureText), timestamp: now });
+    const initial = await importExport(c, currentExport);
     if (!initial.ok) throw Error(initial.error.message);
     const accountId = initial.accountId;
     const { data: l } = await c
@@ -127,7 +130,7 @@ test.skipIf(!env)(
     await expect(saveLoot(other, { account_id: accountId, gold: 99 })).rejects.toMatchObject({
       code: "42501",
     });
-    await regenerateReminders(c, { accountId }, parsedFixture().exportedAt);
+    await regenerateReminders(c, { accountId }, now);
     const { data: warn } = await c
       .from("reminders")
       .select("payload")

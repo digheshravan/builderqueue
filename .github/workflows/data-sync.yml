@@ -10,6 +10,7 @@ on:
     - cron: "23 5 * * *" # daily, 05:23 UTC
   workflow_dispatch:
 permissions:
+  actions: write
   contents: write
   pull-requests: write
 concurrency:
@@ -58,13 +59,13 @@ jobs:
 
       # Tests may fail when an update breaks an assumption. The PR still opens, with the
       # failure in its body, so the owner sees the update; the job then fails at the end.
-      - name: Test
+      - name: Check release
         id: test
         if: steps.changed.outputs.changed == 'true'
         continue-on-error: true
         run: |
           set -o pipefail
-          pnpm test 2>&1 | tee "$RUNNER_TEMP/test.log"
+          bash scripts/check-release.sh 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       - name: Write the PR summary
         if: steps.changed.outputs.changed == 'true'
@@ -82,9 +83,9 @@ jobs:
             echo "## Checks"
             echo
             if [ "$TEST_OUTCOME" = "success" ]; then
-              echo "- \`pnpm test\` passed."
+              echo "- Release checks passed."
             else
-              echo "- ⚠️ \`pnpm test\` failed. Fix before merging ([run log]($RUN_URL))."
+              echo "- ⚠️ Release checks failed. Fix before merging ([run log]($RUN_URL))."
               echo
               echo '```'
               grep -E "FAIL|AssertionError" "$RUNNER_TEMP/test.log" | head -40 || true
@@ -94,6 +95,7 @@ jobs:
           cat "$RUNNER_TEMP/pr-body.md" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Open or update the pull request
+        id: pr
         if: steps.changed.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
@@ -104,8 +106,15 @@ jobs:
           title: "chore(data): game data update"
           body-path: ${{ runner.temp }}/pr-body.md
 
-      - name: Fail when tests failed
+      # The default token can suppress automatic PR checks. Run CI on the actual PR SHA.
+      - name: Request required CI on the data branch
+        if: steps.pr.outputs.pull-request-number != '' && steps.test.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref data/sync
+
+      - name: Fail when release checks failed
         if: steps.test.outcome == 'failure'
         run: |
-          echo "::error::pnpm test failed on the synced data; see the pull request."
+          echo "::error::Release checks failed on the synced data; see the pull request."
           exit 1
