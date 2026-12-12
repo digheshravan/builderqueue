@@ -3,7 +3,7 @@
 import { formatDuration, formatLocal } from "@builderqueue/core/format";
 import { ArrowRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { IslandSelection } from "@/components/island/selection";
 import { TimeLeft } from "@/components/time-left";
 import { buttonVariants } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { UpgradeLoot } from "./upgrade-loot";
 const panel = "min-w-0 rounded-2xl border border-border bg-card p-4 sm:p-5";
 
 export function VillageStations({
-  stations,
+  stations: initialStations,
   initialLaneId,
   now,
   timeZone,
@@ -40,6 +40,20 @@ export function VillageStations({
   children: ReactNode;
 }) {
   const [picked, select] = useState(initialLaneId ?? null);
+  const eventEnd = initialStations.find((station) => !station.planning)?.current?.finishAt;
+  const [expiredAt, setExpiredAt] = useState<number | null>(null);
+  useEffect(() => {
+    if (!eventEnd) return;
+    const timer = setTimeout(
+      () => setExpiredAt(eventEnd),
+      Math.max(0, eventEnd * 1000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [eventEnd]);
+  const stations =
+    eventEnd && expiredAt === eventEnd
+      ? initialStations.filter((station) => station.planning)
+      : initialStations;
   const selected = stations.find((station) => station.id === picked) ?? stations[0];
   if (!selected) return children;
 

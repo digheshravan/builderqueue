@@ -1,3 +1,13 @@
+# Phase B — Code correctness
+
+Goal: bound import memory, correct capped loot estimates, and show only active event builders and trusted profile art.
+- [x] Bound per-entry and total expansion in core parse and test both limits.
+- [x] Carry capped resource balances through forecast events and refresh outstanding saved forecasts.
+- [x] Fix dashboard and core event-lane expiry and the web CSP. Preserve existing queued work.
+- [x] Run the website-only Telegram import regression and full release checks. Stop before push.
+
+Risks include stale fixture times, overflow between spends and live expiry. Telegram imports were retired in decision 40. Catalog changes and manual price overrides belong to Phase C.
+
 # Phase A — Release reliability
 
 Goal: every proposed release must pass the full database suite and production build.

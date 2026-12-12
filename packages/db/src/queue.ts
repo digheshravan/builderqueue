@@ -1,4 +1,10 @@
-import { allQueueOptions, parseExport, staticData, type QueueLaneKind } from "@builderqueue/core";
+import {
+  canPlanLane,
+  allQueueOptions,
+  parseExport,
+  staticData,
+  type QueueLaneKind,
+} from "@builderqueue/core";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
@@ -37,11 +43,11 @@ export async function addQueueItemWithId(
 ): Promise<{ ok: true; id: string; warning?: string } | { ok: false; message: string }> {
   const { data: lane } = await client
     .from("lanes")
-    .select("kind, accounts(raw_export)")
+    .select("kind, slot, accounts(raw_export)")
     .eq("id", input.laneId)
     .maybeSingle();
   // Helpers and the event (goblin) builder are never planned.
-  if (!lane || lane.kind === "helper" || lane.kind === "goblin") return failed("lane_not_found");
+  if (!lane || !canPlanLane(lane)) return failed("lane_not_found");
   const parsed = parseExport(lane.accounts?.raw_export);
   if (!parsed.ok) return { ok: false, message: "Re-import this account's export first." };
 

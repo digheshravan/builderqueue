@@ -1,4 +1,5 @@
 import {
+  canPlanLane,
   scheduleLane,
   staticData,
   type LootResource,
@@ -164,7 +165,7 @@ export function villageStations({
 
   const normal = copies(builderHut).filter((item) => !item.running || (item.level ?? 0) > 0).length;
   const bob = copies(bobHut).some((item) => !item.running || (item.level ?? 0) > 0);
-  const homeLanes = lanes.filter((lane) => lane.kind === "builder");
+  const homeLanes = lanes.filter((lane) => lane.kind === "builder" && canPlanLane(lane));
   const builders = parsed ? homeLanes.slice(0, normal + Number(bob)) : homeLanes;
   const result = builders.map((lane, index) => {
     const isBob = bob && index === normal;
@@ -179,7 +180,7 @@ export function villageStations({
   });
   // The event builder appears only while the latest export flags a job `extra`.
   for (const lane of lanes) {
-    if (lane.kind !== "goblin" || lane.finishAt === null) continue;
+    if (lane.kind !== "goblin" || lane.finishAt === null || lane.finishAt <= now) continue;
     const station = makeStation(
       laneLabel(lane.kind, lane.slot),
       "builders",

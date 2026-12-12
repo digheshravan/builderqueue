@@ -11,6 +11,10 @@ import type {
 
 export const MAX_EXPORT_BYTES = 1_000_000;
 
+// Resource budgets for grouped copies, independent of the serialized byte limit.
+const MAX_ENTRY_COPIES = 1000;
+const MAX_INSTANCES = 10000;
+
 const TOWN_HALL_ID = 1000001;
 const CRAFTING_STATION_ID = 1000097;
 const BUILDER_HALL_ID = 1000034;
@@ -41,7 +45,7 @@ const nonNeg = int.nonnegative();
 const entrySchema = z.looseObject({
   data: int.positive(),
   lvl: nonNeg.optional(),
-  cnt: nonNeg.optional(),
+  cnt: nonNeg.max(MAX_ENTRY_COPIES).optional(),
   timer: nonNeg.optional(),
   helper_recurrent: z.boolean().optional(),
   helper_timer: nonNeg.optional().catch(undefined),
@@ -121,10 +125,20 @@ export function parseExport(input: string | unknown): ParseResult {
       },
     };
   }
-  return {
-    ok: true,
-    value: normalize(parsed.data as Record<string, unknown> & { tag: string; timestamp: number }),
-  };
+  const data = parsed.data as Record<string, unknown> & { tag: string; timestamp: number };
+  let total = 0;
+  for (const section of Object.keys(SECTIONS)) {
+    for (const entry of (data[section] as Entry[] | undefined) ?? []) {
+      total += entry.timer === undefined ? (entry.cnt ?? 1) : 1;
+      if (total > MAX_INSTANCES) {
+        return {
+          ok: false,
+          error: { code: "too_large", message: "Export contains too many items." },
+        };
+      }
+    }
+  }
+  return { ok: true, value: normalize(data) };
 }
 
 function normalize(

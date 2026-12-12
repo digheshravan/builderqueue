@@ -1,3 +1,4 @@
+import { canPlanLane } from "@builderqueue/core/schedule";
 import { formatLocal } from "@builderqueue/core/format";
 import { Check, FlaskConical, Hammer, PawPrint, Pickaxe, Wrench } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,7 @@ export function LaneRing({
   now: number;
   timezone: string;
 }) {
+  if (lane.kind === "goblin" && (lane.finishAt === null || lane.finishAt <= now)) return null;
   const activity = laneAvailability(lane, exportedAt, now);
   const { Icon, short } = laneStyles[lane.kind];
   const ready = activity.status === "ready";
@@ -95,14 +97,14 @@ export function LaneRing({
       </span>
       <span className="sr-only">
         {label}. {detail} {lane.queued > 0 && `${lane.queued} queued. `}
-        {lane.kind !== "helper" && "Open queue."}
+        {canPlanLane(lane) && "Open queue."}
       </span>
     </>
   );
 
   return (
     <li>
-      {lane.kind === "helper" ? (
+      {!canPlanLane(lane) ? (
         <div className={className} title={`${label} · ${detail}`}>
           {content}
         </div>

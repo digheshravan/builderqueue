@@ -27,6 +27,7 @@ export {
   type QueuedRef,
 } from "./queue";
 export {
+  canPlanLane,
   scheduleLane,
   visibleLanes,
   dashboardStats,

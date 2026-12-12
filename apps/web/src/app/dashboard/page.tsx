@@ -1,4 +1,10 @@
-import { laneJobKey, equipmentPlan, MAX_QUEUE_PER_LANE, staleQueueIds } from "@builderqueue/core";
+import {
+  laneJobKey,
+  equipmentPlan,
+  canPlanLane,
+  MAX_QUEUE_PER_LANE,
+  staleQueueIds,
+} from "@builderqueue/core";
 import {
   loadVillageAvailability,
   loadAccountPlan,
@@ -82,7 +88,7 @@ async function Dashboard({ searchParams }: Pick<PageProps<"/dashboard">, "search
     selected.th_level,
   );
   const nextPlannerLane = builders
-    .filter(({ lane }) => lane.queue.length < MAX_QUEUE_PER_LANE)
+    .filter(({ lane }) => canPlanLane(lane) && lane.queue.length < MAX_QUEUE_PER_LANE)
     .sort((a, b) => a.endAt - b.endAt || a.lane.slot - b.lane.slot)[0]?.lane;
   const stale = plan.parsed
     ? staleQueueIds(
