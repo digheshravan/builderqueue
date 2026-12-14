@@ -1,0 +1,19 @@
+{
+  "name": "@builderqueue/telegram",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint src test",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@builderqueue/core": "workspace:*",
+    "@builderqueue/db": "workspace:*",
+    "@supabase/supabase-js": "2.120.0",
+    "grammy": "^1.48.0"
+  }
+}

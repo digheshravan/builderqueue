@@ -10,6 +10,7 @@
     "dev": "pnpm --filter web dev",
     "start:all": "bash scripts/start-all.sh",
     "worker": "pnpm --filter worker start",
+    "telegram:webhook": "pnpm --filter worker webhook",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --parallel typecheck && tsc -p scripts",

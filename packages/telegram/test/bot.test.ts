@@ -3,7 +3,7 @@ import { beforeEach, afterEach, describe, expect, test, vi } from "vitest";
 import type { Update, BotFullInfo } from "grammy/types";
 import { laneJobKey } from "@builderqueue/core";
 import { regenerateReminders, saveLoot } from "@builderqueue/db";
-import { adminClient, localSupabase, testUser } from "../../../packages/db/test/supabase";
+import { adminClient, localSupabase, testUser } from "../../db/test/supabase";
 import { createBot } from "../src/bot";
 import { deliver, repairDirtyLanes, editReceipt } from "../src/scheduler";
 import { renderReminder } from "../src/messages";

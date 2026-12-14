@@ -3,9 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { createClient } from "@supabase/supabase-js";
 import { GrammyError } from "grammy";
 import type { Database } from "@builderqueue/db";
-import { createBot } from "./bot";
-import { tick } from "./scheduler";
-import { sendUnknownDigest } from "./unknown-digest";
+import { createBot, sendUnknownDigest, tick } from "@builderqueue/telegram";
 
 function required(name: string) {
   const value = process.env[name];
@@ -76,6 +74,17 @@ async function schedule() {
 }
 async function run() {
   await bot.init();
+  // Polling would delete the hosted website's webhook (grammY's start() calls deleteWebhook),
+  // silently cutting off every hosted user. A bot that has a webhook belongs to the website.
+  const { url } = await bot.api.getWebhookInfo();
+  if (url) {
+    console.error(
+      `[worker] This bot is served by a website webhook (${new URL(url).host}), so the worker won't poll it.\n` +
+        "[worker] Use a separate bot from @BotFather for local runs, or remove the webhook with: pnpm telegram:webhook off",
+    );
+    process.exitCode = 1;
+    return;
+  }
   if (!stop.signal.aborted) {
     const scheduler = schedule();
     try {
