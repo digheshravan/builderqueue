@@ -218,6 +218,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@builderqueue/coc':
+        specifier: workspace:*
+        version: link:../../packages/coc
       '@builderqueue/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -318,6 +321,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@builderqueue/coc':
+        specifier: workspace:*
+        version: link:../../packages/coc
       '@builderqueue/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -333,6 +339,18 @@ importers:
       grammy:
         specifier: ^1.48.0
         version: 1.48.0
+
+  packages/coc:
+    dependencies:
+      '@builderqueue/core':
+        specifier: workspace:*
+        version: link:../core
+      '@builderqueue/db':
+        specifier: workspace:*
+        version: link:../db
+      '@supabase/supabase-js':
+        specifier: 2.120.0
+        version: 2.120.0
 
   packages/core:
     dependencies:

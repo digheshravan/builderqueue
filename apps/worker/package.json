@@ -7,10 +7,11 @@
     "start": "node --import tsx src/index.ts",
     "coc": "node --import tsx src/coc-gateway-entry.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test",
+    "lint": "eslint src",
     "webhook": "node --import tsx src/webhook-setup.ts"
   },
   "dependencies": {
+    "@builderqueue/coc": "workspace:*",
     "@builderqueue/core": "workspace:*",
     "@builderqueue/db": "workspace:*",
     "@builderqueue/telegram": "workspace:*",

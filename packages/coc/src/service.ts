@@ -1,5 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import {
   cocPlayerProfile,
   cocTag,
@@ -13,58 +11,51 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 type Client = SupabaseClient<Database>;
 type StoredProfile = { profile: CocProfile; fetchedAt: string };
-const upstream = "https://api.clashofclans.com/v1/players/";
+export type CocReply = { status: number; body: unknown };
+
+/** The official Clash of Clans API. Keys work only from the IPs listed on them. */
+export const OFFICIAL_COC_API = "https://api.clashofclans.com/v1";
+/**
+ * RoyaleAPI's proxy for hosts without a fixed IP (such as Vercel): list its IP 45.79.218.79 on
+ * the key, and requests are forwarded to the official API.
+ */
+export const ROYALEAPI_COC_PROXY = "https://cocproxy.royaleapi.dev/v1";
 const freshFor = 10 * 60 * 1000;
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
-function matchesSecret(header: string | undefined, secret: string) {
-  const actual = Buffer.from(header ?? "");
-  const expected = Buffer.from(`Bearer ${secret}`);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
+/** The API base to use: https only, no trailing slash. Throws on anything else. */
+export function cocApiBase(value: string | undefined) {
+  if (!value) return OFFICIAL_COC_API;
+  const url = new URL(value);
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
+    throw new Error("COC_API_BASE must be a plain https URL.");
+  return url.href.replace(/\/$/, "");
 }
 
-async function requestBody(req: IncomingMessage) {
-  const bytes: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of req.iterator({ destroyOnReturn: false })) {
-    const buffer = Buffer.from(chunk);
-    size += buffer.length;
-    if (size > 1024) {
-      req.resume();
-      return null;
-    }
-    bytes.push(buffer);
-  }
-  try {
-    return JSON.parse(Buffer.concat(bytes).toString("utf8")) as Record<string, unknown> | null;
-  } catch {
-    return null;
-  }
-}
-
-function reply(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
-  res.end(JSON.stringify(body));
-}
-
-export function createCocGateway({
+/**
+ * Clash profile lookups and ownership checks, shared by the self-hosted gateway (an HTTP server on
+ * loopback) and the hosted website (called in-process). Profiles are cached in the database for
+ * ten minutes; `userId` must already be authenticated by the caller.
+ */
+export function createCocService({
   client,
   token,
-  secret,
+  base = OFFICIAL_COC_API,
   request = fetch,
   clock = Date.now,
 }: {
   client: Client;
   token: string;
-  secret: string;
+  base?: string;
   request?: typeof fetch;
   clock?: () => number;
 }) {
-  if (secret.length < 32 || !token)
-    throw new Error("Clash gateway is missing its server credentials.");
+  if (!token) throw new Error("Clash API token is missing.");
+  const players = `${cocApiBase(base)}/players/`;
   const inflight = new Map<string, Promise<StoredProfile | null>>();
 
   async function call(tag: string, verification?: string) {
-    return request(upstream + encodeURIComponent(tag) + (verification ? "/verifytoken" : ""), {
+    return request(players + encodeURIComponent(tag) + (verification ? "/verifytoken" : ""), {
       method: verification ? "POST" : "GET",
       headers: {
         authorization: `Bearer ${token}`,
@@ -135,22 +126,16 @@ export function createCocGateway({
     };
   }
 
-  async function handle(req: IncomingMessage, res: ServerResponse) {
-    if (req.url !== "/internal/coc" || req.method !== "POST")
-      return reply(res, 404, { error: "not_found" });
-    if (!matchesSecret(req.headers.authorization, secret)) {
-      req.resume();
-      return reply(res, 401, { error: "unauthorized" });
-    }
-    const body = await requestBody(req);
+  /** One request: `{ operation: "profile" | "verify", userId, tag, token? }`. */
+  async function handle(body: Record<string, unknown> | null): Promise<CocReply> {
     const tag = cocTag.safeParse(body?.tag);
     if (
       !tag.success ||
       typeof body?.userId !== "string" ||
-      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.userId) ||
+      !uuid.test(body.userId) ||
       (body.operation !== "profile" && body.operation !== "verify")
     )
-      return reply(res, 400, { error: "invalid_request" });
+      return { status: 400, body: { error: "invalid_request" } };
     const userId = body.userId;
     const { data: account } = await client
       .from("accounts")
@@ -159,24 +144,24 @@ export function createCocGateway({
       .eq("tag", tag.data)
       .maybeSingle()
       .throwOnError();
-    if (!account) return reply(res, 404, { error: "not_found" });
+    if (!account) return { status: 404, body: { error: "not_found" } };
 
     if (body.operation === "profile") {
       const result = await profile(tag.data, !!account.coc_verified_at);
-      return reply(res, result.status === "available" ? 200 : 503, result);
+      return { status: result.status === "available" ? 200 : 503, body: result };
     }
 
     const verification = cocVerificationToken.safeParse(body.token);
-    if (!verification.success) return reply(res, 400, { error: "invalid_request" });
+    if (!verification.success) return { status: 400, body: { error: "invalid_request" } };
     const { data: allowed } = await client
       .rpc("claim_coc_verification", { p_user: userId })
       .throwOnError();
-    if (!allowed) return reply(res, 429, { error: "verification_rate_limited" });
+    if (!allowed) return { status: 429, body: { error: "verification_rate_limited" } };
     const response = await call(tag.data, verification.data);
-    if (!response.ok) return reply(res, 503, { error: "coc_unavailable" });
+    if (!response.ok) return { status: 503, body: { error: "coc_unavailable" } };
     const payload = (await response.json()) as { status?: unknown } | null;
-    if (payload?.status === "invalid") return reply(res, 422, { error: "invalid_token" });
-    if (payload?.status !== "ok") return reply(res, 503, { error: "coc_unavailable" });
+    if (payload?.status === "invalid") return { status: 422, body: { error: "invalid_token" } };
+    if (payload?.status !== "ok") return { status: 503, body: { error: "coc_unavailable" } };
     const { data: updated } = await client
       .from("accounts")
       .update({ coc_verified_at: new Date(clock()).toISOString() })
@@ -186,10 +171,10 @@ export function createCocGateway({
       .select("id")
       .maybeSingle()
       .throwOnError();
-    return updated ? reply(res, 200, { verified: true }) : reply(res, 404, { error: "not_found" });
+    return updated
+      ? { status: 200, body: { verified: true } }
+      : { status: 404, body: { error: "not_found" } };
   }
 
-  return createServer({ requestTimeout: 12000, headersTimeout: 10000 }, (req, res) => {
-    void handle(req, res).catch(() => reply(res, 503, { error: "coc_unavailable" }));
-  });
+  return { handle };
 }

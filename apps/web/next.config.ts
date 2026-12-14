@@ -37,7 +37,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  transpilePackages: ["@builderqueue/core", "@builderqueue/db", "@builderqueue/telegram"],
+  transpilePackages: ["@builderqueue/core", "@builderqueue/coc", "@builderqueue/db", "@builderqueue/telegram"],
   experimental: {
     // Exports are capped at 1 MB in core; leave headroom for form encoding.
     serverActions: { bodySizeLimit: "2mb" },

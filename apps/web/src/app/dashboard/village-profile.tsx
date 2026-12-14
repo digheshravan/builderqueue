@@ -4,7 +4,9 @@ import { cocProfileResult, type CocProfileResult } from "@builderqueue/core/coc-
 import { formatLocal } from "@builderqueue/core/format";
 import { BadgeCheck, Castle } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { adoptedNickname } from "@/lib/coc-nickname";
 import type { Village } from "./village-availability";
 
 function ProfileIcon({ src, size }: { src?: string; size: number }) {
@@ -27,6 +29,12 @@ function ProfileIcon({ src, size }: { src?: string; size: number }) {
 export function VillageProfile({ village, timezone }: { village: Village; timezone: string }) {
   const [result, setResult] = useState<CocProfileResult>();
   const { tag, nickname } = village;
+  const router = useRouter();
+  // The profile route just saved the in-game name; reload so the headers show it.
+  const named = adoptedNickname(nickname, tag, result) !== null;
+  useEffect(() => {
+    if (named) router.refresh();
+  }, [named, router]);
   useEffect(() => {
     let controller: AbortController | undefined;
 

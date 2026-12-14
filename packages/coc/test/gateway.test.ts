@@ -1,8 +1,8 @@
 import { once } from "node:events";
 import { randomInt } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
-import { adminClient, localSupabase, testUser } from "../../../packages/db/test/supabase";
-import { createCocGateway } from "../src/coc-gateway";
+import { adminClient, localSupabase, testUser } from "../../db/test/supabase";
+import { createCocGateway } from "../src/gateway";
 
 const env = localSupabase();
 describe.skipIf(!env)("Clash gateway through local Supabase", () => {
