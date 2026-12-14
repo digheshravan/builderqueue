@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
@@ -51,6 +52,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        {/* Cookieless page-view counts, on Vercel only. Self-hosted and local runs never load it
+            (in development it would fetch a debug script from Vercel's servers). */}
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );
