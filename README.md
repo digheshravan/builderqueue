@@ -152,3 +152,7 @@ It holds your villages, queues, settings and your login, so keep it somewhere pr
 | `PROMPT.md` | The kickoff prompt to paste into the coding agent |
 | `NOTICE.md` | Third-party data and licences |
 | `tests/fixtures/sample-export.json` | A real export for tests |
+
+## License
+
+BuilderQueue is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share it; if you share a changed version, it has to stay under the same license with its source available. Third-party data and its licences are listed in `NOTICE.md`.
