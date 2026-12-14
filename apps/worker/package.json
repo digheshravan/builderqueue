@@ -7,11 +7,13 @@
     "start": "node --import tsx src/index.ts",
     "coc": "node --import tsx src/coc-gateway-entry.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint src test"
+    "lint": "eslint src test",
+    "webhook": "node --import tsx src/webhook-setup.ts"
   },
   "dependencies": {
     "@builderqueue/core": "workspace:*",
     "@builderqueue/db": "workspace:*",
+    "@builderqueue/telegram": "workspace:*",
     "@supabase/supabase-js": "2.120.0",
     "grammy": "^1.48.0"
   }

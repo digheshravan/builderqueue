@@ -1,6 +1,10 @@
 # Home server setup (security review M2, M3, M4)
 
 These steps run on the Ubuntu home server that hosts the Telegram worker and the Clash gateway.
+The hosted website no longer needs this machine for Telegram: see `HOSTED_TELEGRAM.md`. Run the
+worker here only for a self-hosted setup or with its own bot. A worker given a bot that has a
+webhook refuses to start, so under `Restart=always` it would restart over and over; check the
+journal if it does.
 Do them once, in order. Commands that start with `sudo` need your server password, so type them
 yourself. Never paste keys or passwords into chat or commit them. This extends the short
 systemd notes in `NOTIFICATIONS.md`.

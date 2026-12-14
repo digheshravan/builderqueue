@@ -20,6 +20,7 @@
 - **Telegram instead of WhatsApp**: the Bot API is free with no message limits that matter here. It supports inline buttons and needs no business verification.
 - **Long polling** works behind home NAT, so you don't need a domain or tunnel for the bot.
 - **Firebase scheduled functions** need the paid Blaze plan, so we use Supabase plus a small worker instead.
+- **Hosted site (current)**: the bot runs as a Telegram webhook on Vercel and Supabase `pg_cron` calls the reminder route every minute, so the hosted site needs no home server. See `HOSTED_TELEGRAM.md`. The worker below is for self-hosting.
 - **Fallback if the home server is down**: the worker is a plain Node process, so it can also run on any free VM, or as a Supabase Edge Function triggered by `pg_cron` (Phase 7 option).
 
 ## Database (Supabase, RLS on every table)

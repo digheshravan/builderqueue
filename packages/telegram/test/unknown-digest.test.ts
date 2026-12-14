@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
-import { adminClient, localSupabase, testUser } from "../../../packages/db/test/supabase";
+import { adminClient, localSupabase, testUser } from "../../db/test/supabase";
 import { renderUnknownDigest, sendUnknownDigest } from "../src/unknown-digest";
 
 test("digest lists each ID with its section, count and first-seen date", () => {
