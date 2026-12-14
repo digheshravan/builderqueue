@@ -37,6 +37,8 @@ describe("proxy matcher", () => {
   test("skips the secret-protected routes so they aren't redirected to login", () => {
     expect(matcher.test("/api/telegram/webhook")).toBe(false);
     expect(matcher.test("/api/reminders/tick")).toBe(false);
+    expect(matcher.test("/_vercel/insights/script.js")).toBe(false);
+    expect(matcher.test("/_vercel/insights/view")).toBe(false);
   });
 
   test("still guards pages and the signed-in API", () => {
