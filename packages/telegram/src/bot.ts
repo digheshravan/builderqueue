@@ -1,8 +1,8 @@
-import { formatLocal, parseLootAmount } from "@builderqueue/core";
+import { formatLocal, parseLootAmount, visibleLanes, type LaneKind } from "@builderqueue/core";
 import { refreshAfterSave, saveLoot } from "@builderqueue/db";
 import { Bot, type Context } from "grammy";
 import { editReceipt, type Client } from "./scheduler";
-import { laneName, renderReminder, type Reminder } from "./messages";
+import { accountLabel, laneName, renderReminder, type Reminder } from "./messages";
 
 async function replyLines(ctx: Context, lines: string[]) {
   let chunk = "";
@@ -207,22 +207,33 @@ export function createBot(token: string, client: Client, site = "https://builder
       for (let offset = 0; ; offset += 100) {
         const { data } = await client
           .from("accounts")
-          .select("nickname,tag,lanes(kind,slot,current_item_id,finish_at)")
+          .select(
+            "nickname,tag,builder_count,lanes(kind,slot,current_item_id,finish_at,queue_items(id))",
+          )
           .eq("user_id", p.user_id)
           .order("id")
           .range(offset, offset + 99)
           .throwOnError();
+        const now = Math.floor(Date.now() / 1000);
         for (const account of data) {
-          lines.push(`${account.nickname} (${account.tag})`);
-          if (command === "/list")
-            for (const l of account.lanes.sort(
-              (a, b) => a.kind.localeCompare(b.kind) || a.slot - b.slot,
-            )) {
-              const finish = l.finish_at ? Date.parse(l.finish_at) : 0;
-              lines.push(
-                `${laneName(l.kind, l.slot, l.current_item_id)} · ${finish > Date.now() ? formatLocal(finish / 1000, p.timezone) : "ready"}`,
-              );
-            }
+          lines.push(accountLabel(account.nickname, account.tag));
+          if (command !== "/list") continue;
+          // The same lanes the website shows: no spare builders past the builder count and no
+          // idle event builder.
+          const lanes = visibleLanes(
+            account.lanes.map((l) => ({
+              ...l,
+              kind: l.kind as LaneKind,
+              finishAt: l.finish_at ? Math.floor(Date.parse(l.finish_at) / 1000) : null,
+              queue: l.queue_items,
+            })),
+            account.builder_count,
+            now,
+          ).sort((a, b) => a.kind.localeCompare(b.kind) || a.slot - b.slot);
+          for (const l of lanes)
+            lines.push(
+              `${laneName(l.kind, l.slot, l.current_item_id)} · ${l.finishAt !== null && l.finishAt > now ? formatLocal(l.finishAt, p.timezone) : "ready"}`,
+            );
         }
         if (data.length < 100) break;
       }

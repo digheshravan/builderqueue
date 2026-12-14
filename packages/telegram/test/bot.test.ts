@@ -272,7 +272,11 @@ describe.skipIf(!env)("Telegram worker with local Supabase and fake Telegram", (
     await command("/accounts");
     expect(calls.at(-1)?.payload.text).toContain("Alt (#BBB)");
     await command("/list");
-    expect(calls.at(-1)?.payload.text).toContain("Builder 1");
+    const listed = String(calls.at(-1)?.payload.text).split("\n");
+    expect(listed).toContain("Alt (#BBB)");
+    expect(listed.join("\n")).toContain("Builder 1");
+    // Lanes follow the website's rule, so no lane name repeats within an account.
+    expect(new Set(listed).size).toBe(listed.length);
     await command("/next");
     expect(calls.at(-1)?.payload.text).toContain("[Main]");
     await command("/help");

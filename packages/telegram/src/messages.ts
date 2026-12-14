@@ -14,6 +14,10 @@ export function itemName(id: number) {
   if (!item.known) console.warn("[worker] unknown game item", id);
   return item.name;
 }
+/** "Main (#TAG)", or just "#TAG" when the account has no name of its own (imports name it by tag). */
+export function accountLabel(nickname: string, tag: string) {
+  return nickname === tag ? tag : `${nickname} (${tag})`;
+}
 export function laneName(kind: string, slot: number, item: number | null) {
   switch (kind) {
     case "builder":
