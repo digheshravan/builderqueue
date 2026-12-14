@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { ReminderPayload } from "@builderqueue/core";
-import { renderReminder, type Reminder } from "../src/messages";
+import { accountLabel, renderReminder, type Reminder } from "../src/messages";
 
 const estimate = {
   resource: "gold" as const,
@@ -108,4 +108,9 @@ test("local site: no link button (Telegram rejects localhost), link goes in the 
   const live = renderReminder(r, "UTC", "", "https://builderqueue.example");
   expect(JSON.stringify(live.keyboard)).toContain("https://builderqueue.example/dashboard");
   expect(live.text).not.toContain("Open:");
+});
+
+test("account labels show the tag once when the account has no name of its own", () => {
+  expect(accountLabel("#LR829QJQP", "#LR829QJQP")).toBe("#LR829QJQP");
+  expect(accountLabel("Main", "#LR829QJQP")).toBe("Main (#LR829QJQP)");
 });
