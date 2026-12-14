@@ -1,6 +1,7 @@
 {
   "name": "builderqueue",
   "private": true,
+  "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@12.26.0",
   "engines": {
@@ -8,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "setup:local": "bash scripts/setup-local.sh",
     "start:all": "bash scripts/start-all.sh",
     "worker": "pnpm --filter worker start",
     "telegram:webhook": "pnpm --filter worker webhook",
