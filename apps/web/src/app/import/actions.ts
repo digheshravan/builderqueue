@@ -9,7 +9,9 @@ import {
   type ImportDiff,
 } from "@builderqueue/core";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { requireUser } from "@/lib/auth";
+import { nameImportedVillage } from "@/lib/coc-lookup";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
@@ -51,6 +53,8 @@ export async function importAction(_prev: ImportState, formData: FormData): Prom
   }
 
   revalidatePath("/", "layout");
+  // Exports carry no player name: look it up after responding, so importing stays fast.
+  after(() => nameImportedVillage(supabase, user.id, result.accountId));
   return {
     status: "ok",
     created: result.created,

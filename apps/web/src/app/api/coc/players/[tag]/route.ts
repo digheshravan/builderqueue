@@ -1,4 +1,10 @@
-import { cocProfileResult, cocTag, cocVerificationToken } from "@builderqueue/core";
+import {
+  cocProfileResult,
+  cocTag,
+  cocVerificationToken,
+  type CocProfileResult,
+} from "@builderqueue/core";
+import { adoptProfileName, askClash } from "@/lib/coc-lookup";
 import { createClient } from "@/lib/supabase/server";
 
 const headers = { "cache-control": "private, no-store" };
@@ -21,7 +27,7 @@ async function forward(request: Request, context: RouteContext<"/api/coc/players
   const playerTag = tag.data;
   const { data: account, error } = await supabase
     .from("accounts")
-    .select("id,coc_verified_at")
+    .select("id,coc_verified_at,nickname")
     .eq("user_id", user.id)
     .eq("tag", tag.data)
     .maybeSingle();
@@ -56,45 +62,40 @@ async function forward(request: Request, context: RouteContext<"/api/coc/players
     }
   }
 
+  async function profileResponse(result: CocProfileResult) {
+    await adoptProfileName(supabase, account!, playerTag, result);
+    return json(result, 200);
+  }
+
   async function fallback() {
     if (operation === "verify") return json({ error: "coc_unavailable" }, 503);
     const { data } = await supabase.rpc("read_coc_cached_profile", { p_tag: playerTag });
     const saved = cocProfileResult.safeParse(data);
     // 200: an unavailable profile is an expected state (the body's status says so), not a failure.
-    return json(
-      saved.success ? saved.data : { ...unavailable, verified: !!account?.coc_verified_at },
-      200,
-    );
+    return saved.success
+      ? profileResponse(saved.data)
+      : json({ ...unavailable, verified: !!account?.coc_verified_at }, 200);
   }
   try {
-    const endpoint = new URL(process.env.COC_GATEWAY_URL ?? "");
-    if (
-      endpoint.protocol !== "https:" &&
-      !(endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1")
-    )
-      return fallback();
-    const secret = process.env.COC_INTERNAL_SECRET;
-    if (!secret) return fallback();
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
-      body: JSON.stringify({ operation, userId: user.id, tag: playerTag, token: verification }),
-      redirect: "error",
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
+    const answer = await askClash({
+      operation,
+      userId: user.id,
+      tag: playerTag,
+      token: verification,
     });
+    if (!answer) return fallback();
     if (operation === "verify") {
       if (
-        response.ok &&
-        ((await response.json()) as { verified?: unknown } | null)?.verified === true
+        answer.status === 200 &&
+        (answer.body as { verified?: unknown } | null)?.verified === true
       )
         return json({ verified: true }, 200);
-      if (response.status === 422) return json({ error: "invalid_token" }, 422);
-      if (response.status === 429) return json({ error: "verification_rate_limited" }, 429);
+      if (answer.status === 422) return json({ error: "invalid_token" }, 422);
+      if (answer.status === 429) return json({ error: "verification_rate_limited" }, 429);
       return json({ error: "coc_unavailable" }, 503);
     }
-    const result = cocProfileResult.safeParse(await response.json());
-    if (result.success) return json(result.data, 200);
+    const result = cocProfileResult.safeParse(answer.body);
+    if (result.success) return profileResponse(result.data);
   } catch {
     // Never expose networking errors with request headers or bodies.
   }
